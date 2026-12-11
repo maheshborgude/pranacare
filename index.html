@@ -49,6 +49,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--g);flex:none}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px}
 .cm{display:flex;gap:6px;align-items:flex-start}
 .mic{flex:none;border:0;background:var(--g2);font-size:20px;border-radius:10px;width:44px;height:44px}
+.sno{font-weight:700;color:var(--g);margin-bottom:4px}
 .rowbtm{display:flex;justify-content:flex-end;margin-top:6px}
 .badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-weight:600}
 .badge.Paused{background:#fef3c7;color:var(--amb)}.badge.Complete{background:#e2e8f0;color:#475569}
@@ -157,27 +158,34 @@ function vSummary(){
 function statsHtml(c){
   const s=stats(c);
   return `<div class="grid4"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.paid}</b><span>Paid</span></div><div><b>${s.pending}</b><span>Unpaid</span></div><div><b>${money(s.received)}</b><span>Received</span></div></div>`+
+    (c.planned>0?`<div class="hint">Healing: ${s.done} of ${c.planned} sessions done</div>`:'')+
     (s.covered?`<div class="hint">Payments entered cover ${s.covered} session(s)</div>`:'');
 }
 function opts(list,v){return list.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}
 function fld(c,f,label,type='text'){return `<label class="f">${label}</label><input type="${type}" data-k="c" data-id="${c.id}" data-f="${f}" value="${esc(c[f])}">`}
 
 function vClient(c){
-  const ss=[...c.sessions].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const ss=c.sessions.map((s,i)=>({s,i})).sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||'')||a.i-b.i).map((x,n)=>({...x.s,n:n+1}));
   const ps=[...c.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return `<div class="card"><div id="stats">${statsHtml(c)}</div></div>
   <details class="card" id="prof" ${ui.profileOpen?'open':''}><summary>Profile · <span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span></summary>
     ${fld(c,'name','Name')}${fld(c,'phone','Phone','tel')}${fld(c,'ageGender','Age / Gender')}${fld(c,'city','Address / City')}
-    <label class="f">Health concern</label><textarea rows="2" data-k="c" data-id="${c.id}" data-f="concern">${esc(c.concern)}</textarea>
+    <label class="f">Health concern</label>
+    <div class="cm"><textarea rows="4" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Write or speak anything about the health concern" data-k="c" data-id="${c.id}" data-f="concern">${esc(c.concern)}</textarea>
+    <button class="mic" data-act="cmic" aria-label="Speak health concern">🎤</button></div>
     ${fld(c,'startDate','Healing start date','date')}
     <div class="two"><div><label class="f">Status</label><select data-k="c" data-id="${c.id}" data-f="status">${opts(STATUS,c.status)}</select></div>
     <div><label class="f">Healing type</label><select data-k="c" data-id="${c.id}" data-f="type">${opts(TYPES,c.type)}</select></div></div>
     <div class="btns"><button class="btn red sm" data-act="delClient">Delete this client</button></div>
   </details>
   <div class="card"><div class="hd"><h2>Healing sessions</h2><button class="btn sm" data-act="addSession">+ Session</button></div>
-    ${ss.length?ss.map(s=>`<div class="row"><label class="f" style="margin-top:0">Date</label>
+    <label class="f" style="margin-top:0">Number of sessions (e.g. 5 in a package)</label>
+    <input type="number" inputmode="numeric" min="0" max="100" placeholder="0" data-k="c" data-id="${c.id}" data-f="planned" value="${c.planned||''}">
+    <div class="hint">Typing a number creates that many separate session records. Each one has its own date, status, payment tick and comment.</div>
+    ${ss.length?ss.map(s=>`<div class="row"><div class="sno">Session ${s.n}</div><label class="f" style="margin-top:0">Date</label>
       <input type="date" data-k="s" data-id="${s.id}" data-f="date" value="${esc(s.date)}">
-      <div class="chks"><label class="chk"><input type="checkbox" data-k="s" data-id="${s.id}" data-f="done" ${s.done?'checked':''}> Healing done</label>
+      <label class="f">Healing</label><select data-k="s" data-id="${s.id}" data-f="done"><option${s.done?'':' selected'}>In progress</option><option${s.done?' selected':''}>Done</option></select>
+      <div class="chks">
       <label class="chk"><input type="checkbox" data-k="s" data-id="${s.id}" data-f="paid" ${s.paid?'checked':''}> Payment received</label></div>
       <div class="cm"><textarea rows="2" placeholder="Comment / feedback" data-k="s" data-id="${s.id}" data-f="comment">${esc(s.comment)}</textarea>
       <button class="mic" data-act="smic" data-id="${s.id}" aria-label="Speak comment">🎤</button></div>
@@ -212,10 +220,22 @@ $('#app').addEventListener('change',e=>{
   const c=cur();if(!c)return;
   const o=k==='c'?c:(k==='s'?c.sessions:c.payments).find(x=>x.id===el.dataset.id);
   if(!o)return;
-  o[el.dataset.f]=el.type==='checkbox'?el.checked:el.type==='number'?(parseFloat(el.value)||0):el.value;
+  const f=el.dataset.f;
+  o[f]=(k==='s'&&f==='done')?el.value==='Done':el.type==='checkbox'?el.checked:el.type==='number'?(parseFloat(el.value)||0):el.value;
+  if(k==='c'&&f==='planned'){
+    const want=Math.min(Math.max(Math.round(o.planned)||0,0),100);o.planned=want;
+    while(c.sessions.length<want)c.sessions.push({id:uid(),date:today(),done:false,paid:false,comment:''});
+    save();render();return}
   save();
   if(k==='c'){renderTabs();if(['status','type'].includes(el.dataset.f)){const sm=$('#prof summary');if(sm)sm.innerHTML=`Profile · <span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>`}}
   refreshStats();
+});
+$('#app').addEventListener('input',e=>{
+  const el=e.target,k=el.dataset.k;
+  if(!k||!(el.tagName==='TEXTAREA'||el.type==='text'||el.type==='tel'))return;
+  const c=cur();if(!c)return;
+  const o=k==='c'?c:(k==='s'?c.sessions:c.payments).find(x=>x.id===el.dataset.id);
+  if(o){o[el.dataset.f]=el.value;save()}
 });
 $('#app').addEventListener('toggle',e=>{if(e.target.id==='prof')ui.profileOpen=e.target.open},true);
 
@@ -230,7 +250,11 @@ document.addEventListener('click',e=>{
       S.clients.push(n);save();ui.tab=n.id;ui.profileOpen=true;render();window.scrollTo(0,0);break}
     case'delClient':
       if(c&&confirm('Delete '+(c.name||'this client')+' and ALL their records? This cannot be undone.')){S.clients=S.clients.filter(x=>x!==c);save();ui.tab='summary';render()}break;
-    case'addSession':if(c){c.sessions.push({id:uid(),date:today(),done:false,paid:false,comment:''});save();render()}break;
+    case'addSession':if(c){c.sessions.push({id:uid(),date:today(),done:false,paid:false,comment:''});c.planned=Math.max(c.planned||0,c.sessions.length);save();render()}break;
+    case'cmic':if(c){toast('Listening… speak the health concern');
+      listen(txt=>{c.concern=(c.concern?c.concern+' ':'')+txt;save();ui.profileOpen=true;render();toast('Added')})}break;
+    case'update':{toast('Checking for update…');
+      (navigator.serviceWorker?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(),700));break}
     case'addPayment':if(c){c.payments.push({id:uid(),date:today(),amount:0,sessions:0,note:''});save();render()}break;
     case'delSession':if(c&&confirm('Delete this session?')){c.sessions=c.sessions.filter(x=>x.id!==id);save();render()}break;
     case'delPayment':if(c&&confirm('Delete this payment?')){c.payments=c.payments.filter(x=>x.id!==id);save();render()}break;
@@ -287,14 +311,14 @@ function parse(text){
   if(am&&/\b(paid|payment|pay|received|receive|rs|rupees?|rupaye)\b|₹|पेमेंट|रुपये|रुपए|मिले|दिए|जमा/.test(s)){
     out.kind='payment';out.amount=parseFloat(am[0]);out.sessions=sm?parseInt(sm[1],10):0;return out}
   if(/\b(session|sessions|healing|heal)\b|सेशन|हीलिंग/.test(s)){
-    out.kind='session';out.done=/\b(done|completed?|finished)\b|हो गया|पूरा|पूर्ण/.test(s);return out}
+    out.kind='session';out.done=/\b(done|completed?|finished)\b|हो गया|पूरा|पूर्ण/.test(s);out.count=sm?Math.min(Math.max(parseInt(sm[1],10),1),50):1;return out}
   return out;
 }
 function describe(p){
   if(!p)return null;
   if(!p.client)return{bad:true,html:'Client not found. Say the client name, or open that client\'s tab first.'};
   const n=`<b>${esc(p.client.name)}</b>`;
-  if(p.kind==='session')return{html:`Add healing session for ${n} on ${fdate(p.date)}${p.done?' (marked done)':''}`};
+  if(p.kind==='session')return{html:`Add ${p.count>1?p.count+' healing sessions':'healing session'} for ${n} on ${fdate(p.date)}${p.done?' (marked done)':''}`};
   if(p.kind==='payment')return{html:`Add payment ${money(p.amount)} for ${n} on ${fdate(p.date)}${p.sessions?`, covering ${p.sessions} session(s)`:''}`};
   if(p.kind==='comment')return{html:`Add comment for ${n}${p.dateSpoken?' on '+fdate(p.date):' on latest session'}:<br>“${esc(p.text)}”`};
   return{bad:true,html:'Could not understand. Try: “Ramesh paid 3000 for 5 sessions”, “add session for Ramesh today”, or “Ramesh comment felt lighter”.'};
@@ -322,7 +346,7 @@ function vpreview(){
 }
 function vsave(){
   const p=pend;if(!p||!p.client||!p.kind)return;const c=p.client;
-  if(p.kind==='session'){c.sessions.push({id:uid(),date:p.date,done:p.done,paid:false,comment:''})}
+  if(p.kind==='session'){for(let i=0;i<(p.count||1);i++)c.sessions.push({id:uid(),date:p.date,done:p.done,paid:false,comment:''});c.planned=Math.max(c.planned||0,c.sessions.length)}
   else if(p.kind==='payment'){c.payments.push({id:uid(),date:p.date,amount:p.amount,sessions:p.sessions,note:''})}
   else if(p.kind==='comment'){
     let s;
@@ -346,8 +370,9 @@ function openMenu(){
     <button class="btn sec" data-act="exportJson">Save backup file (JSON)</button>
     <button class="btn sec" data-act="exportCsv">Export for Excel (CSV)</button>
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
+    <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then.</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 2</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
