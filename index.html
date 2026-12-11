@@ -178,6 +178,10 @@ function vClient(c){
     <div><label class="f">Healing type</label><select data-k="c" data-id="${c.id}" data-f="type">${opts(TYPES,c.type)}</select></div></div>
     <div class="btns"><button class="btn red sm" data-act="delClient">Delete this client</button></div>
   </details>
+  <div class="card"><h2>Summary</h2>
+    <div class="cm"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Short summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
+    <button class="mic" data-act="sumic" aria-label="Speak summary">🎤</button></div>
+  </div>
   <div class="card"><div class="hd"><h2>Healing sessions</h2><button class="btn sm" data-act="addSession">+ Session</button></div>
     <label class="f" style="margin-top:0">Number of sessions (e.g. 5 in a package)</label>
     <input type="number" inputmode="numeric" min="0" max="100" placeholder="0" data-k="c" data-id="${c.id}" data-f="planned" value="${c.planned||''}">
@@ -253,6 +257,8 @@ document.addEventListener('click',e=>{
     case'addSession':if(c){c.sessions.push({id:uid(),date:today(),done:false,paid:false,comment:''});c.planned=Math.max(c.planned||0,c.sessions.length);save();render()}break;
     case'cmic':if(c){toast('Listening… speak the health concern');
       listen(txt=>{c.concern=(c.concern?c.concern+' ':'')+txt;save();ui.profileOpen=true;render();toast('Added')})}break;
+    case'sumic':if(c){toast('Listening… speak the summary');
+      listen(txt=>{c.summary=(c.summary?c.summary+' ':'')+txt;save();render();toast('Summary added')})}break;
     case'update':{toast('Checking for update…');
       (navigator.serviceWorker?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(),700));break}
     case'addPayment':if(c){c.payments.push({id:uid(),date:today(),amount:0,sessions:0,note:''});save();render()}break;
@@ -302,6 +308,9 @@ function parse(text){
   if(/\byesterday\b|\bkal\b|कल/.test(s)){date=shift(-1);dateSpoken=true}
   else if(/\btoday\b|\baaj\b|आज/.test(s)){dateSpoken=true}
   const out={client:best,date,dateSpoken,raw};
+  if(/\bsummary\b|सारांश|समरी/.test(s)){
+    const m=raw.match(/(summary|सारांश|समरी)\s*[:\-,]?\s*([\s\S]*)$/i);
+    out.kind='summary';out.text=((m&&m[2])||raw).trim();return out}
   if(/\b(comment|feedback|remark|note)\b|कमेंट|फीडबैक|टिप्पणी/.test(s)){
     const m=raw.match(/(comment|feedback|remark|note|कमेंट|फीडबैक|टिप्पणी)s?\s*[:\-,]?\s*([\s\S]*)$/i);
     out.kind='comment';out.text=((m&&m[2])||raw).trim();return out}
@@ -320,6 +329,7 @@ function describe(p){
   const n=`<b>${esc(p.client.name)}</b>`;
   if(p.kind==='session')return{html:`Add ${p.count>1?p.count+' healing sessions':'healing session'} for ${n} on ${fdate(p.date)}${p.done?' (marked done)':''}`};
   if(p.kind==='payment')return{html:`Add payment ${money(p.amount)} for ${n} on ${fdate(p.date)}${p.sessions?`, covering ${p.sessions} session(s)`:''}`};
+  if(p.kind==='summary')return{html:`Add to summary of ${n}:<br>“${esc(p.text)}”`};
   if(p.kind==='comment')return{html:`Add comment for ${n}${p.dateSpoken?' on '+fdate(p.date):' on latest session'}:<br>“${esc(p.text)}”`};
   return{bad:true,html:'Could not understand. Try: “Ramesh paid 3000 for 5 sessions”, “add session for Ramesh today”, or “Ramesh comment felt lighter”.'};
 }
@@ -347,6 +357,7 @@ function vpreview(){
 function vsave(){
   const p=pend;if(!p||!p.client||!p.kind)return;const c=p.client;
   if(p.kind==='session'){for(let i=0;i<(p.count||1);i++)c.sessions.push({id:uid(),date:p.date,done:p.done,paid:false,comment:''});c.planned=Math.max(c.planned||0,c.sessions.length)}
+  else if(p.kind==='summary'){c.summary=(c.summary?c.summary+' ':'')+p.text}
   else if(p.kind==='payment'){c.payments.push({id:uid(),date:p.date,amount:p.amount,sessions:p.sessions,note:''})}
   else if(p.kind==='comment'){
     let s;
@@ -372,7 +383,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 2</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 3</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
@@ -384,9 +395,9 @@ function download(name,type,content){
 function exportJson(){download('pranacare-backup-'+today()+'.json','application/json',JSON.stringify(S,null,1));toast('Backup saved')}
 function exportCsv(){
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const rows=[['Client','Phone','Age/Gender','City','Health concern','Start date','Status','Type','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
+  const rows=[['Client','Phone','Age/Gender','City','Health concern','Summary','Start date','Status','Type','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
   S.clients.forEach(c=>{
-    const b=[c.name,c.phone,c.ageGender,c.city,c.concern,c.startDate,c.status,c.type];
+    const b=[c.name,c.phone,c.ageGender,c.city,c.concern,c.summary,c.startDate,c.status,c.type];
     c.sessions.forEach(s=>rows.push([...b,'Session',s.date,s.done?'Yes':'No',s.paid?'Yes':'No',s.comment,'','','']));
     c.payments.forEach(p=>rows.push([...b,'Payment',p.date,'','','',p.amount,p.sessions,p.note]));
     if(!c.sessions.length&&!c.payments.length)rows.push([...b,'','','','','','','','']);
