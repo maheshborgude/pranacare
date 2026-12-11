@@ -201,8 +201,8 @@ function vClient(c){
   <div class="card"><div class="hd"><h2>Payments received</h2><button class="btn sm" data-act="addPayment">+ Payment</button></div>
     ${ps.length?ps.map(p=>`<div class="row"><label class="f" style="margin-top:0">Date received</label>
       <input type="date" data-k="p" data-id="${p.id}" data-f="date" value="${esc(p.date)}">
-      <div class="two"><div><label class="f">Amount (₹)</label><div class="cm"><input type="number" inputmode="decimal" min="0" data-k="p" data-id="${p.id}" data-f="amount" value="${p.amount||''}">${micBtn('p',p.id,'amount','amount')}</div></div>
-      <div><label class="f">Sessions covered</label><div class="cm"><input type="number" inputmode="numeric" min="0" data-k="p" data-id="${p.id}" data-f="sessions" value="${p.sessions||''}">${micBtn('p',p.id,'sessions','sessions covered')}</div></div></div>
+      <div class="two"><div><label class="f">Amount (₹)</label><input type="number" inputmode="decimal" min="0" data-k="p" data-id="${p.id}" data-f="amount" value="${p.amount||''}"></div>
+      <div><label class="f">Sessions covered</label><input type="number" inputmode="numeric" min="0" data-k="p" data-id="${p.id}" data-f="sessions" value="${p.sessions||''}"></div></div>
       <label class="f">Note (optional)</label><div class="cm"><input type="text" data-k="p" data-id="${p.id}" data-f="note" value="${esc(p.note)}">${micBtn('p',p.id,'note','note')}</div>
       <div class="rowbtm"><button class="btn red sm" data-act="delPayment" data-id="${p.id}">Delete</button></div></div>`).join(''):'<div class="empty">No payments yet.</div>'}
   </div>`;
@@ -334,7 +334,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 4</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 5</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
