@@ -93,6 +93,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #14a394;border-color:#
 .row{border-left:5px solid #cbd5e1;border-radius:14px}
 .row.ok{border-left-color:#22c55e}.row.due{border-left-color:#f59e0b}.row.prog{border-left-color:#94a3b8}
 .empty{background:#f4f9f8;border-radius:14px}
+.ico{vertical-align:-4px;margin-right:8px}
 dialog{border:0;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:720px;margin:auto auto 0;box-shadow:0 -4px 20px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h3{margin:0 0 6px;color:var(--g)}
@@ -172,7 +173,7 @@ function vSummary(){
   const rows=S.clients.map(c=>{const s=stats(c);all+=s.received;ad+=s.done;ap+=s.paid;au+=s.pending;
     return `<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(s.received)}</span></div>
     <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · Done ${s.done} · Paid ${s.paid} · Unpaid ${s.pending}</div></button>`}).join('');
-  return `<div class="card hero"><h2>📅 Monthly income</h2>
+  return `<div class="card hero"><h2><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Monthly income</h2>
     <div class="two"><div><label class="f">Month</label><input type="month" id="month" value="${m}"></div>
     <label class="chk" style="margin-top:28px"><input type="checkbox" id="actonly" ${ui.activeOnly?'checked':''}> Active clients only</label></div>
     <div class="big" style="margin-top:10px">${money(total)}</div>
@@ -369,7 +370,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 6</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 7</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
