@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>PranaCare</title>
+<style>
+:root{--g:#0f766e;--g2:#ccfbf1;--bg:#f4f7f6;--card:#fff;--tx:#12302d;--mu:#5b7471;--bd:#d6e2df;--red:#b91c1c;--amb:#b45309;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;padding:max(10px,env(safe-area-inset-top)) 14px 0}
+.top{display:flex;align-items:center;justify-content:space-between;height:44px}
+.top h1{font-size:20px;margin:0;font-weight:600}
+.iconbtn{background:none;border:0;color:#fff;font-size:24px;padding:6px 10px;border-radius:8px}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 0;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:15px;padding:9px 14px;border-radius:10px 10px 0 0;white-space:nowrap}
+.tab.on{background:var(--bg);color:var(--g);font-weight:600}
+.tab.add{background:rgba(255,255,255,.28);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#86efac}
+.dot.Paused{background:#fcd34d}.dot.Complete{background:#cbd5e1}
+main{padding:12px 12px 110px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:17px;color:var(--g)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hd h2{margin:0}
+details>summary{font-weight:600;color:var(--g);font-size:17px;cursor:pointer;list-style:none}
+details>summary::after{content:"▾";float:right}
+details[open]>summary::after{content:"▴"}
+label.f{display:block;font-size:13px;color:var(--mu);margin:10px 0 3px}
+input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:10px;background:#fff;color:var(--tx)}
+textarea{resize:vertical}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--g);flex:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.grid4 div{background:var(--g2);border-radius:10px;padding:8px 2px}
+.grid4 b{display:block;font-size:18px}.grid4 span{font-size:12px;color:var(--mu)}
+.hint{font-size:13px;color:var(--mu);margin:6px 0 0}
+.btn{border:0;background:var(--g);color:#fff;font:inherit;font-weight:600;padding:10px 14px;border-radius:10px}
+.btn.sec{background:#e3eeec;color:var(--g)}
+.btn.red{background:#fee2e2;color:var(--red)}
+.btn.sm{padding:7px 12px;font-size:14px}
+.row{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:10px;background:#fbfdfc}
+.chks{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px}
+.cm{display:flex;gap:6px;align-items:flex-start}
+.mic{flex:none;border:0;background:var(--g2);font-size:20px;border-radius:10px;width:44px;height:44px}
+.rowbtm{display:flex;justify-content:flex-end;margin-top:6px}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-weight:600}
+.badge.Paused{background:#fef3c7;color:var(--amb)}.badge.Complete{background:#e2e8f0;color:#475569}
+.badge.t{background:#e0e7ff;color:#3730a3}
+.big{font-size:32px;font-weight:700;color:var(--g)}
+.line{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--bd)}
+.line:first-of-type{border-top:0}
+.cl{background:none;border:0;padding:9px 0;width:100%;text-align:left;font:inherit;color:inherit;border-top:1px solid var(--bd)}
+.cl .n{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.cl .s{font-size:13px;color:var(--mu);margin-top:2px}
+.empty{text-align:center;color:var(--mu);padding:30px 10px}
+#fab{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:0;background:var(--g);color:#fff;font-size:28px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:6}
+dialog{border:0;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:720px;margin:auto auto 0;box-shadow:0 -4px 20px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h3{margin:0 0 6px;color:var(--g)}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btns .btn{flex:1;min-width:90px}
+.btn:disabled{opacity:.4}
+.prev{margin-top:10px;padding:10px;border-radius:10px;background:var(--g2);min-height:44px}
+.prev.bad{background:#fee2e2;color:var(--red)}
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90%;text-align:center}
+#toast.on{opacity:.95}
+.listening{animation:p 1s infinite}@keyframes p{50%{opacity:.4}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>PranaCare</h1><button class="iconbtn" data-act="menu" aria-label="Menu">⋮</button></div>
+  <div id="tabs"></div>
+</header>
+<main id="app"></main>
+<button id="fab" data-act="voice" aria-label="Voice entry">🎤</button>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+(function(){
+'use strict';
+const KEY='pranacare.v1', LANGKEY='pranacare.lang';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const isoOf=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const today=()=>isoOf(new Date());
+const shift=n=>{const d=new Date();d.setDate(d.getDate()+n);return isoOf(d)};
+const fdate=s=>{if(!s)return'—';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
+const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
+const STATUS=['Active','Paused','Complete'], TYPES=['Advanced','Psychotherapy','Both'];
+
+let S=load();
+let ui={tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
+
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.clients))return d}catch(e){}return{clients:[]}}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+const cur=()=>S.clients.find(c=>c.id===ui.tab);
+
+function stats(c){
+  const done=c.sessions.filter(s=>s.done).length;
+  const paid=c.sessions.filter(s=>s.paid).length;
+  const pending=c.sessions.filter(s=>s.done&&!s.paid).length;
+  const received=c.payments.reduce((a,p)=>a+(Number(p.amount)||0),0);
+  const covered=c.payments.reduce((a,p)=>a+(Number(p.sessions)||0),0);
+  return{done,paid,pending,received,covered};
+}
+
+/* ---------- views ---------- */
+function renderTabs(){
+  const t=$('#tabs');const sl=t.scrollLeft;
+  t.innerHTML='<button class="tab'+(ui.tab==='summary'?' on':'')+'" data-tab="summary">Summary</button>'+
+    S.clients.map(c=>`<button class="tab${ui.tab===c.id?' on':''}" data-tab="${c.id}"><span class="dot ${c.status}"></span>${esc(c.name||'Unnamed')}</button>`).join('')+
+    '<button class="tab add" data-act="addClient">+ Client</button>';
+  t.scrollLeft=sl;
+  const on=t.querySelector('.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
+}
+
+function vSummary(){
+  const m=ui.month;
+  const pool=S.clients.filter(c=>!ui.activeOnly||c.status==='Active');
+  let total=0,np=0,ns=0;
+  const per=pool.map(c=>{
+    const pays=c.payments.filter(p=>(p.date||'').startsWith(m));
+    const amt=pays.reduce((a,p)=>a+(Number(p.amount)||0),0);
+    const done=c.sessions.filter(s=>s.done&&(s.date||'').startsWith(m)).length;
+    total+=amt;np+=pays.length;ns+=done;
+    return{c,amt,done};
+  }).filter(x=>x.amt>0||x.done>0);
+  let all=0,ad=0,ap=0,au=0;
+  const rows=S.clients.map(c=>{const s=stats(c);all+=s.received;ad+=s.done;ap+=s.paid;au+=s.pending;
+    return `<button class="cl" data-tab="${c.id}"><div class="n"><span>${esc(c.name||'Unnamed')}</span><span>${money(s.received)}</span></div>
+    <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · Done ${s.done} · Paid ${s.paid} · Unpaid ${s.pending}</div></button>`}).join('');
+  return `<div class="card"><h2>Monthly income</h2>
+    <div class="two"><div><label class="f">Month</label><input type="month" id="month" value="${m}"></div>
+    <label class="chk" style="margin-top:28px"><input type="checkbox" id="actonly" ${ui.activeOnly?'checked':''}> Active clients only</label></div>
+    <div class="big" style="margin-top:10px">${money(total)}</div>
+    <div class="hint">${np} payment(s) received · ${ns} healing(s) done in this month</div>
+    ${per.length?per.map(x=>`<div class="line"><span>${esc(x.c.name||'Unnamed')}</span><span>${money(x.amt)} <span class="hint">· ${x.done} done</span></span></div>`).join(''):'<div class="hint">No entries for this month.</div>'}
+  </div>
+  <div class="card"><h2>All clients</h2>
+    ${S.clients.length?rows+`<div class="line" style="font-weight:700"><span>Total</span><span>${money(all)}</span></div><div class="hint">Done ${ad} · Paid ${ap} · Unpaid ${au}</div>`
+    :'<div class="empty">No clients yet.<br>Tap <b>+ Client</b> above to add your first client.</div>'}
+  </div>`;
+}
+
+function statsHtml(c){
+  const s=stats(c);
+  return `<div class="grid4"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.paid}</b><span>Paid</span></div><div><b>${s.pending}</b><span>Unpaid</span></div><div><b>${money(s.received)}</b><span>Received</span></div></div>`+
+    (s.covered?`<div class="hint">Payments entered cover ${s.covered} session(s)</div>`:'');
+}
+function opts(list,v){return list.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}
+function fld(c,f,label,type='text'){return `<label class="f">${label}</label><input type="${type}" data-k="c" data-id="${c.id}" data-f="${f}" value="${esc(c[f])}">`}
+
+function vClient(c){
+  const ss=[...c.sessions].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const ps=[...c.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return `<div class="card"><div id="stats">${statsHtml(c)}</div></div>
+  <details class="card" id="prof" ${ui.profileOpen?'open':''}><summary>Profile · <span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span></summary>
+    ${fld(c,'name','Name')}${fld(c,'phone','Phone','tel')}${fld(c,'ageGender','Age / Gender')}${fld(c,'city','Address / City')}
+    <label class="f">Health concern</label><textarea rows="2" data-k="c" data-id="${c.id}" data-f="concern">${esc(c.concern)}</textarea>
+    ${fld(c,'startDate','Healing start date','date')}
+    <div class="two"><div><label class="f">Status</label><select data-k="c" data-id="${c.id}" data-f="status">${opts(STATUS,c.status)}</select></div>
+    <div><label class="f">Healing type</label><select data-k="c" data-id="${c.id}" data-f="type">${opts(TYPES,c.type)}</select></div></div>
+    <div class="btns"><button class="btn red sm" data-act="delClient">Delete this client</button></div>
+  </details>
+  <div class="card"><div class="hd"><h2>Healing sessions</h2><button class="btn sm" data-act="addSession">+ Session</button></div>
+    ${ss.length?ss.map(s=>`<div class="row"><label class="f" style="margin-top:0">Date</label>
+      <input type="date" data-k="s" data-id="${s.id}" data-f="date" value="${esc(s.date)}">
+      <div class="chks"><label class="chk"><input type="checkbox" data-k="s" data-id="${s.id}" data-f="done" ${s.done?'checked':''}> Healing done</label>
+      <label class="chk"><input type="checkbox" data-k="s" data-id="${s.id}" data-f="paid" ${s.paid?'checked':''}> Payment received</label></div>
+      <div class="cm"><textarea rows="2" placeholder="Comment / feedback" data-k="s" data-id="${s.id}" data-f="comment">${esc(s.comment)}</textarea>
+      <button class="mic" data-act="smic" data-id="${s.id}" aria-label="Speak comment">🎤</button></div>
+      <div class="rowbtm"><button class="btn red sm" data-act="delSession" data-id="${s.id}">Delete</button></div></div>`).join(''):'<div class="empty">No sessions yet.</div>'}
+  </div>
+  <div class="card"><div class="hd"><h2>Payments received</h2><button class="btn sm" data-act="addPayment">+ Payment</button></div>
+    ${ps.length?ps.map(p=>`<div class="row"><label class="f" style="margin-top:0">Date received</label>
+      <input type="date" data-k="p" data-id="${p.id}" data-f="date" value="${esc(p.date)}">
+      <div class="two"><div><label class="f">Amount (₹)</label><input type="number" inputmode="decimal" min="0" data-k="p" data-id="${p.id}" data-f="amount" value="${p.amount||''}"></div>
+      <div><label class="f">Sessions covered</label><input type="number" inputmode="numeric" min="0" data-k="p" data-id="${p.id}" data-f="sessions" value="${p.sessions||''}"></div></div>
+      <label class="f">Note (optional)</label><input type="text" data-k="p" data-id="${p.id}" data-f="note" value="${esc(p.note)}">
+      <div class="rowbtm"><button class="btn red sm" data-act="delPayment" data-id="${p.id}">Delete</button></div></div>`).join(''):'<div class="empty">No payments yet.</div>'}
+  </div>`;
+}
+
+function render(){
+  if(ui.tab!=='summary'&&!cur())ui.tab='summary';
+  const y=window.scrollY;
+  renderTabs();
+  const c=cur();
+  $('#app').innerHTML=c?vClient(c):vSummary();
+  window.scrollTo(0,y);
+}
+function refreshStats(){const c=cur();const el=$('#stats');if(c&&el)el.innerHTML=statsHtml(c)}
+
+/* ---------- events ---------- */
+$('#app').addEventListener('change',e=>{
+  const el=e.target;
+  if(el.id==='month'){if(el.value){ui.month=el.value;render()}return}
+  if(el.id==='actonly'){ui.activeOnly=el.checked;render();return}
+  const k=el.dataset.k;if(!k)return;
+  const c=cur();if(!c)return;
+  const o=k==='c'?c:(k==='s'?c.sessions:c.payments).find(x=>x.id===el.dataset.id);
+  if(!o)return;
+  o[el.dataset.f]=el.type==='checkbox'?el.checked:el.type==='number'?(parseFloat(el.value)||0):el.value;
+  save();
+  if(k==='c'){renderTabs();if(['status','type'].includes(el.dataset.f)){const sm=$('#prof summary');if(sm)sm.innerHTML=`Profile · <span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>`}}
+  refreshStats();
+});
+$('#app').addEventListener('toggle',e=>{if(e.target.id==='prof')ui.profileOpen=e.target.open},true);
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
+  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.profileOpen=false;render();window.scrollTo(0,0);return}
+  const id=t.dataset.id,c=cur();
+  switch(t.dataset.act){
+    case'addClient':{
+      const name=(prompt('Client name?')||'').trim();if(!name)return;
+      const n={id:uid(),name,phone:'',ageGender:'',city:'',concern:'',startDate:today(),status:'Active',type:'Advanced',sessions:[],payments:[]};
+      S.clients.push(n);save();ui.tab=n.id;ui.profileOpen=true;render();window.scrollTo(0,0);break}
+    case'delClient':
+      if(c&&confirm('Delete '+(c.name||'this client')+' and ALL their records? This cannot be undone.')){S.clients=S.clients.filter(x=>x!==c);save();ui.tab='summary';render()}break;
+    case'addSession':if(c){c.sessions.push({id:uid(),date:today(),done:false,paid:false,comment:''});save();render()}break;
+    case'addPayment':if(c){c.payments.push({id:uid(),date:today(),amount:0,sessions:0,note:''});save();render()}break;
+    case'delSession':if(c&&confirm('Delete this session?')){c.sessions=c.sessions.filter(x=>x.id!==id);save();render()}break;
+    case'delPayment':if(c&&confirm('Delete this payment?')){c.payments=c.payments.filter(x=>x.id!==id);save();render()}break;
+    case'smic':if(c){const s=c.sessions.find(x=>x.id===id);if(!s)break;
+      toast('Listening… speak the comment');
+      listen(txt=>{s.comment=(s.comment?s.comment+' ':'')+txt;save();render();toast('Comment added')})}break;
+    case'voice':openVoice();break;
+    case'vlisten':vlisten();break;
+    case'vsave':vsave();break;
+    case'menu':openMenu();break;
+    case'close':closeDlg();break;
+    case'exportJson':exportJson();break;
+    case'exportCsv':exportCsv();break;
+    case'importJson':$('#importFile').click();break;
+  }
+});
+
+/* ---------- voice ---------- */
+let rec=null;
+function listen(cb,onEnd){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Voice not supported here. Use Chrome on Android.');if(onEnd)onEnd();return}
+  try{if(rec)rec.abort()}catch(e){}
+  rec=new SR();rec.lang=ui.lang;rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onresult=ev=>{cb(ev.results[0][0].transcript)};
+  rec.onerror=ev=>{toast(ev.error==='not-allowed'?'Allow microphone permission to use voice':'Voice: '+ev.error)};
+  rec.onend=()=>{if(onEnd)onEnd()};
+  try{rec.start()}catch(e){toast('Could not start voice')}
+}
+const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,ek:1,teen:3,paanch:5,panch:5,saat:7,aath:8,das:10,'एक':1,'दो':2,'तीन':3,'चार':4,'पांच':5,'पाँच':5,'छह':6,'छः':6,'सात':7,'आठ':8,'नौ':9,'दस':10};
+function parse(text){
+  const raw=String(text||'').trim();if(!raw)return null;
+  let s=' '+raw.toLowerCase().replace(/(\d),(\d{3})/g,'$1$2')+' ';
+  s=s.replace(/(\d+(?:\.\d+)?)\s*(thousand|hazar|hazaar|हज़ार|हजार|k)(?![a-z])/g,(m,n)=>String(parseFloat(n)*1000));
+  s=s.replace(/[\p{L}\p{M}]+/gu,w=>NUMW[w]!==undefined?String(NUMW[w]):w);
+  // client
+  let best=null,bs=0;
+  S.clients.forEach(c=>{
+    let sc=0;(c.name||'').toLowerCase().split(/\s+/).forEach(tok=>{if(tok.length>=2&&s.includes(tok))sc+=tok.length});
+    if(sc>bs){bs=sc;best=c}
+  });
+  if(!best)best=cur()||null;
+  // date
+  let date=today(),dateSpoken=false;
+  if(/\byesterday\b|\bkal\b|कल/.test(s)){date=shift(-1);dateSpoken=true}
+  else if(/\btoday\b|\baaj\b|आज/.test(s)){dateSpoken=true}
+  const out={client:best,date,dateSpoken,raw};
+  if(/\b(comment|feedback|remark|note)\b|कमेंट|फीडबैक|टिप्पणी/.test(s)){
+    const m=raw.match(/(comment|feedback|remark|note|कमेंट|फीडबैक|टिप्पणी)s?\s*[:\-,]?\s*([\s\S]*)$/i);
+    out.kind='comment';out.text=((m&&m[2])||raw).trim();return out}
+  const sm=s.match(/(\d+)\s*(sessions?|healings?|सेशन|हीलिंग)/);
+  const rest=sm?s.replace(sm[0],' '):s;
+  const am=rest.match(/\d+(?:\.\d+)?/);
+  if(am&&/\b(paid|payment|pay|received|receive|rs|rupees?|rupaye)\b|₹|पेमेंट|रुपये|रुपए|मिले|दिए|जमा/.test(s)){
+    out.kind='payment';out.amount=parseFloat(am[0]);out.sessions=sm?parseInt(sm[1],10):0;return out}
+  if(/\b(session|sessions|healing|heal)\b|सेशन|हीलिंग/.test(s)){
+    out.kind='session';out.done=/\b(done|completed?|finished)\b|हो गया|पूरा|पूर्ण/.test(s);return out}
+  return out;
+}
+function describe(p){
+  if(!p)return null;
+  if(!p.client)return{bad:true,html:'Client not found. Say the client name, or open that client\'s tab first.'};
+  const n=`<b>${esc(p.client.name)}</b>`;
+  if(p.kind==='session')return{html:`Add healing session for ${n} on ${fdate(p.date)}${p.done?' (marked done)':''}`};
+  if(p.kind==='payment')return{html:`Add payment ${money(p.amount)} for ${n} on ${fdate(p.date)}${p.sessions?`, covering ${p.sessions} session(s)`:''}`};
+  if(p.kind==='comment')return{html:`Add comment for ${n}${p.dateSpoken?' on '+fdate(p.date):' on latest session'}:<br>“${esc(p.text)}”`};
+  return{bad:true,html:'Could not understand. Try: “Ramesh paid 3000 for 5 sessions”, “add session for Ramesh today”, or “Ramesh comment felt lighter”.'};
+}
+let pend=null;
+function openVoice(){
+  dlg.innerHTML=`<h3>Voice entry</h3><div class="hint">Say: “Ramesh paid 3000 for 5 sessions” · “Add session for Ramesh today” · “Ramesh comment: felt lighter”</div>
+  <textarea id="vt" rows="2" placeholder="Speak, or type here" style="margin-top:10px"></textarea>
+  <div id="vp" class="prev"></div>
+  <div class="btns"><button class="btn sec" data-act="vlisten">🎤 Speak</button><button class="btn" id="vsave" data-act="vsave" disabled>Save</button><button class="btn sec" data-act="close">Cancel</button></div>`;
+  dlg.showModal();
+  $('#vt').addEventListener('input',vpreview);
+  vlisten();
+}
+function vlisten(){
+  const vp=$('#vp');vp.className='prev listening';vp.textContent='Listening…';
+  listen(txt=>{$('#vt').value=txt},()=>{$('#vp').classList.remove('listening');vpreview()});
+}
+function vpreview(){
+  const vt=$('#vt');if(!vt)return;
+  pend=parse(vt.value);const d=describe(pend);const vp=$('#vp');
+  vp.className='prev'+(d&&d.bad?' bad':'');
+  vp.innerHTML=d?d.html:'Waiting for your voice or text…';
+  $('#vsave').disabled=!(d&&!d.bad);
+}
+function vsave(){
+  const p=pend;if(!p||!p.client||!p.kind)return;const c=p.client;
+  if(p.kind==='session'){c.sessions.push({id:uid(),date:p.date,done:p.done,paid:false,comment:''})}
+  else if(p.kind==='payment'){c.payments.push({id:uid(),date:p.date,amount:p.amount,sessions:p.sessions,note:''})}
+  else if(p.kind==='comment'){
+    let s;
+    if(p.dateSpoken)s=c.sessions.find(x=>x.date===p.date);
+    else s=[...c.sessions].sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+    if(!s){s={id:uid(),date:p.date,done:false,paid:false,comment:''};c.sessions.push(s)}
+    s.comment=(s.comment?s.comment+' ':'')+p.text;
+  }
+  save();closeDlg();ui.tab=c.id;ui.profileOpen=false;render();toast('Saved for '+c.name);
+}
+
+/* ---------- menu / backup ---------- */
+const dlg=$('#dlg');
+function closeDlg(){try{if(rec)rec.abort()}catch(e){}dlg.close()}
+dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
+function openMenu(){
+  dlg.innerHTML=`<h3>Menu</h3>
+  <label class="f">Voice language</label>
+  <select id="lang"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी (Hindi)</option></select>
+  <div class="btns" style="flex-direction:column">
+    <button class="btn sec" data-act="exportJson">Save backup file (JSON)</button>
+    <button class="btn sec" data-act="exportCsv">Export for Excel (CSV)</button>
+    <button class="btn sec" data-act="importJson">Restore from backup file</button>
+    <button class="btn" data-act="close">Close</button></div>
+  <div class="hint">All data stays on this phone. Take a backup now and then.</div>`;
+  $('#lang').value=ui.lang;
+  $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
+  dlg.showModal();
+}
+function download(name,type,content){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+function exportJson(){download('pranacare-backup-'+today()+'.json','application/json',JSON.stringify(S,null,1));toast('Backup saved')}
+function exportCsv(){
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const rows=[['Client','Phone','Age/Gender','City','Health concern','Start date','Status','Type','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
+  S.clients.forEach(c=>{
+    const b=[c.name,c.phone,c.ageGender,c.city,c.concern,c.startDate,c.status,c.type];
+    c.sessions.forEach(s=>rows.push([...b,'Session',s.date,s.done?'Yes':'No',s.paid?'Yes':'No',s.comment,'','','']));
+    c.payments.forEach(p=>rows.push([...b,'Payment',p.date,'','','',p.amount,p.sessions,p.note]));
+    if(!c.sessions.length&&!c.payments.length)rows.push([...b,'','','','','','','','']);
+  });
+  download('pranacare-'+today()+'.csv','text/csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'));toast('CSV saved');
+}
+$('#importFile').addEventListener('change',e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.clients))throw 0;
+    if(!confirm('Replace ALL current data with this backup ('+d.clients.length+' clients)?'))return;
+    d.clients.forEach(c=>{c.sessions=c.sessions||[];c.payments=c.payments||[];c.id=c.id||uid()});
+    S=d;save();ui.tab='summary';closeDlg();render();toast('Backup restored')}catch(x){toast('That file is not a valid backup')}};
+  r.readAsText(f);
+});
+
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
