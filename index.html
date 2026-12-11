@@ -94,6 +94,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #14a394;border-color:#
 .row.ok{border-left-color:#22c55e}.row.due{border-left-color:#f59e0b}.row.prog{border-left-color:#94a3b8}
 .empty{background:#f4f9f8;border-radius:14px}
 .ico{vertical-align:-4px;margin-right:8px}
+.top h1{display:flex;align-items:center}
+.logo{height:40px;width:auto;border-radius:10px;background:#fff;margin-right:10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 dialog{border:0;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:720px;margin:auto auto 0;box-shadow:0 -4px 20px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h3{margin:0 0 6px;color:var(--g)}
@@ -109,7 +111,7 @@ dialog h3{margin:0 0 6px;color:var(--g)}
 </head>
 <body>
 <header>
-  <div class="top"><h1>🪷 PranaCare</h1><button class="iconbtn" data-act="menu" aria-label="Menu">⋮</button></div>
+  <div class="top"><h1><img class="logo" src="logo.png" alt="">PranaCare</h1><button class="iconbtn" data-act="menu" aria-label="Menu">⋮</button></div>
   <div id="tabs"></div>
 </header>
 <main id="app"></main>
@@ -370,7 +372,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 8</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 9</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
