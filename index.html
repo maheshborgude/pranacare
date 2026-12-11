@@ -63,6 +63,36 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--g);flex:none}
 .empty{text-align:center;color:var(--mu);padding:30px 10px}
 .cm input,.cm textarea{flex:1;min-width:0}
 .mic.rec{background:#fecaca;animation:p 1s infinite}
+body{background:#eef5f3}
+header{background:linear-gradient(135deg,#0b5f59,#14a394);box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.top h1{letter-spacing:.3px}
+#tabs{padding-bottom:8px}
+.tab{border-radius:99px;padding:8px 15px;background:rgba(255,255,255,.18)}
+.tab.on{background:#fff;color:var(--g);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.tab.add{background:rgba(255,255,255,.3)}
+.card{border:0;border-radius:18px;box-shadow:0 2px 12px rgba(15,118,110,.1)}
+.card h2,details>summary{font-size:18px}
+.btn{border-radius:99px;box-shadow:0 2px 6px rgba(15,118,110,.25)}
+.btn.sec,.btn.red{box-shadow:none}
+input,select,textarea{border-radius:12px;background:#f8fbfa}
+input:focus,select:focus,textarea:focus{outline:2px solid #14a394;border-color:#14a394;background:#fff}
+.hero{background:linear-gradient(135deg,#0f766e,#22b8a5);color:#fff}
+.hero h2,.hero .big{color:#fff}
+.hero .f,.hero .hint{color:rgba(255,255,255,.88)}
+.hero .line{border-color:rgba(255,255,255,.28)}
+.hero input[type=month]{background:#fff}
+.av{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#99f6e4,#5eead4);color:#0b5f59;font-weight:700;margin-right:10px;flex:none}
+.av.lg{width:54px;height:54px;font-size:24px;margin-right:12px}
+.who{display:flex;align-items:center;margin-bottom:12px}
+.nm2{font-size:20px;font-weight:700}
+.nm{display:flex;align-items:center;min-width:0}
+.cl .n{align-items:center}
+.grid4 div:nth-child(1){background:#dcfce7}.grid4 div:nth-child(2){background:#dbeafe}
+.grid4 div:nth-child(3){background:#fef3c7}.grid4 div:nth-child(4){background:#ccfbf1}
+.grid4 b{font-size:19px}
+.row{border-left:5px solid #cbd5e1;border-radius:14px}
+.row.ok{border-left-color:#22c55e}.row.due{border-left-color:#f59e0b}.row.prog{border-left-color:#94a3b8}
+.empty{background:#f4f9f8;border-radius:14px}
 dialog{border:0;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:720px;margin:auto auto 0;box-shadow:0 -4px 20px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog h3{margin:0 0 6px;color:var(--g)}
@@ -78,7 +108,7 @@ dialog h3{margin:0 0 6px;color:var(--g)}
 </head>
 <body>
 <header>
-  <div class="top"><h1>PranaCare</h1><button class="iconbtn" data-act="menu" aria-label="Menu">⋮</button></div>
+  <div class="top"><h1>🪷 PranaCare</h1><button class="iconbtn" data-act="menu" aria-label="Menu">⋮</button></div>
   <div id="tabs"></div>
 </header>
 <main id="app"></main>
@@ -140,16 +170,16 @@ function vSummary(){
   }).filter(x=>x.amt>0||x.done>0);
   let all=0,ad=0,ap=0,au=0;
   const rows=S.clients.map(c=>{const s=stats(c);all+=s.received;ad+=s.done;ap+=s.paid;au+=s.pending;
-    return `<button class="cl" data-tab="${c.id}"><div class="n"><span>${esc(c.name||'Unnamed')}</span><span>${money(s.received)}</span></div>
+    return `<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(s.received)}</span></div>
     <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · Done ${s.done} · Paid ${s.paid} · Unpaid ${s.pending}</div></button>`}).join('');
-  return `<div class="card"><h2>Monthly income</h2>
+  return `<div class="card hero"><h2>📅 Monthly income</h2>
     <div class="two"><div><label class="f">Month</label><input type="month" id="month" value="${m}"></div>
     <label class="chk" style="margin-top:28px"><input type="checkbox" id="actonly" ${ui.activeOnly?'checked':''}> Active clients only</label></div>
     <div class="big" style="margin-top:10px">${money(total)}</div>
     <div class="hint">${np} payment(s) received · ${ns} healing(s) done in this month</div>
     ${per.length?per.map(x=>`<div class="line"><span>${esc(x.c.name||'Unnamed')}</span><span>${money(x.amt)} <span class="hint">· ${x.done} done</span></span></div>`).join(''):'<div class="hint">No entries for this month.</div>'}
   </div>
-  <div class="card"><h2>All clients</h2>
+  <div class="card"><h2>👥 All clients</h2>
     ${S.clients.length?rows+`<div class="line" style="font-weight:700"><span>Total</span><span>${money(all)}</span></div><div class="hint">Done ${ad} · Paid ${ap} · Unpaid ${au}</div>`
     :'<div class="empty">No clients yet.<br>Tap <b>+ Client</b> above to add your first client.</div>'}
   </div>`;
@@ -161,17 +191,22 @@ function statsHtml(c){
     (c.planned>0?`<div class="hint">Healing: ${s.done} of ${c.planned} sessions done</div>`:'')+
     (s.covered?`<div class="hint">Payments entered cover ${s.covered} session(s)</div>`:'');
 }
+const ini=n=>((n||'?').trim()[0]||'?').toUpperCase();
+function whoHtml(c){
+  return `<span class="av lg">${esc(ini(c.name))}</span><div><div class="nm2">${esc(c.name||'Unnamed')}</div>
+  <div><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>${c.phone?` <span class="hint">· ${esc(c.phone)}</span>`:''}</div></div>`;
+}
 function opts(list,v){return list.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}
 function fld(c,f,label,type='text'){
   const inp=`<input type="${type}" data-k="c" data-id="${c.id}" data-f="${f}" value="${esc(c[f])}">`;
-  return `<label class="f">${label}</label>`+(type==='text'?`<div class="cm">${inp}${micBtn('c',c.id,f,label)}</div>`:inp);
+  return `<label class="f">${label}</label>`+inp;
 }
 
 function vClient(c){
   const ss=c.sessions.map((s,i)=>({s,i})).sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||'')||a.i-b.i).map((x,n)=>({...x.s,n:n+1}));
   const ps=[...c.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  return `<div class="card"><div id="stats">${statsHtml(c)}</div></div>
-  <details class="card" id="prof" ${ui.profileOpen?'open':''}><summary>Profile · <span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span></summary>
+  return `<div class="card"><div class="who" id="who">${whoHtml(c)}</div><div id="stats">${statsHtml(c)}</div></div>
+  <details class="card" id="prof" ${ui.profileOpen?'open':''}><summary>👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span></summary>
     ${fld(c,'name','Name')}${fld(c,'phone','Phone','tel')}${fld(c,'ageGender','Age / Gender')}${fld(c,'city','Address / City')}
     <label class="f">Health concern</label>
     <div class="cm"><textarea rows="4" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Write or speak anything about the health concern" data-k="c" data-id="${c.id}" data-f="concern">${esc(c.concern)}</textarea>
@@ -181,15 +216,15 @@ function vClient(c){
     <div><label class="f">Healing type</label><select data-k="c" data-id="${c.id}" data-f="type">${opts(TYPES,c.type)}</select></div></div>
     <div class="btns"><button class="btn red sm" data-act="delClient">Delete this client</button></div>
   </details>
-  <div class="card"><h2>Summary</h2>
+  <div class="card"><h2>📝 Summary</h2>
     <div class="cm"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Short summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
     ${micBtn('c',c.id,'summary','summary')}</div>
   </div>
-  <div class="card"><div class="hd"><h2>Healing sessions</h2><button class="btn sm" data-act="addSession">+ Session</button></div>
+  <div class="card"><div class="hd"><h2>🧘 Healing sessions</h2><button class="btn sm" data-act="addSession">+ Session</button></div>
     <label class="f" style="margin-top:0">Number of sessions (e.g. 5 in a package)</label>
     <input type="number" inputmode="numeric" min="0" max="100" placeholder="0" data-k="c" data-id="${c.id}" data-f="planned" value="${c.planned||''}">
     <div class="hint">Typing a number creates that many separate session records. Each one has its own date, status, payment tick and comment.</div>
-    ${ss.length?ss.map(s=>`<div class="row"><div class="sno">Session ${s.n}</div><label class="f" style="margin-top:0">Date</label>
+    ${ss.length?ss.map(s=>`<div class="row ${s.done?(s.paid?'ok':'due'):'prog'}"><div class="sno">Session ${s.n}</div><label class="f" style="margin-top:0">Date</label>
       <input type="date" data-k="s" data-id="${s.id}" data-f="date" value="${esc(s.date)}">
       <label class="f">Healing</label><select data-k="s" data-id="${s.id}" data-f="done"><option${s.done?'':' selected'}>In progress</option><option${s.done?' selected':''}>Done</option></select>
       <div class="chks">
@@ -198,7 +233,7 @@ function vClient(c){
       ${micBtn('s',s.id,'comment','comment')}</div>
       <div class="rowbtm"><button class="btn red sm" data-act="delSession" data-id="${s.id}">Delete</button></div></div>`).join(''):'<div class="empty">No sessions yet.</div>'}
   </div>
-  <div class="card"><div class="hd"><h2>Payments received</h2><button class="btn sm" data-act="addPayment">+ Payment</button></div>
+  <div class="card"><div class="hd"><h2>💰 Payments received</h2><button class="btn sm" data-act="addPayment">+ Payment</button></div>
     ${ps.length?ps.map(p=>`<div class="row"><label class="f" style="margin-top:0">Date received</label>
       <input type="date" data-k="p" data-id="${p.id}" data-f="date" value="${esc(p.date)}">
       <div class="two"><div><label class="f">Amount (₹)</label><input type="number" inputmode="decimal" min="0" data-k="p" data-id="${p.id}" data-f="amount" value="${p.amount||''}"></div>
@@ -217,7 +252,7 @@ function render(){
   $('#app').innerHTML=c?vClient(c):vSummary();
   window.scrollTo(0,y);
 }
-function refreshStats(){const c=cur();const el=$('#stats');if(c&&el)el.innerHTML=statsHtml(c)}
+function refreshStats(){const c=cur();const el=$('#stats');if(c&&el)el.innerHTML=statsHtml(c);const w=$('#who');if(c&&w)w.innerHTML=whoHtml(c)}
 
 /* ---------- events ---------- */
 $('#app').addEventListener('change',e=>{
@@ -235,7 +270,7 @@ $('#app').addEventListener('change',e=>{
     while(c.sessions.length<want)c.sessions.push({id:uid(),date:today(),done:false,paid:false,comment:''});
     save();render();return}
   save();
-  if(k==='c'){renderTabs();if(['status','type'].includes(el.dataset.f)){const sm=$('#prof summary');if(sm)sm.innerHTML=`Profile · <span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>`}}
+  if(k==='c'){renderTabs();if(['status','type'].includes(el.dataset.f)){const sm=$('#prof summary');if(sm)sm.innerHTML=`👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>`}}
   refreshStats();
 });
 $('#app').addEventListener('input',e=>{
@@ -334,7 +369,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 5</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 6</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
