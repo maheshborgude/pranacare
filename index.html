@@ -95,6 +95,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid #14a394;border-color:#
 .empty{background:#f4f9f8;border-radius:14px}
 .ico{vertical-align:-4px;margin-right:8px}
 .cap{font-size:13px;font-weight:600;color:var(--g);margin-bottom:6px}
+.frow{display:flex;gap:10px;align-items:center;border:1px solid var(--bd);border-radius:12px;padding:8px;margin-top:8px;background:#fbf9fe}
+.fth{flex:none;width:52px;height:52px;border-radius:10px;background:var(--g2);display:flex;align-items:center;justify-content:center;font-size:26px;overflow:hidden}
+.fth img{width:100%;height:100%;object-fit:cover}
+.finfo{flex:1;min-width:0}.fname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.facts{display:flex;flex-direction:column;gap:4px}
+mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 2px}
+.why{font-size:13px;color:var(--mu);margin-top:3px}
+input[type=search]{-webkit-appearance:none;appearance:none}
 .hd.sub{margin-top:16px;padding-top:10px;border-top:1px dashed var(--bd)}
 .hd h3{margin:0;font-size:16px;color:var(--g)}
 details.pk>summary{font-size:17px;line-height:1.9}
@@ -156,6 +164,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a98ae0;border-color:#
 <dialog id="dlg"></dialog>
 <div id="toast"></div>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
+<input type="file" id="attFile" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,image/*,application/pdf" hidden>
 
 <script>
 (function(){
@@ -173,7 +182,8 @@ const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
 const STATUS=['Active','Paused','Complete'], TYPES=['Advanced','Psychotherapy','Both'];
 
 let S=load();
-let ui={pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
+let thumbUrls=[],dlgUrl=null;
+let ui={q:'',attOpen:false,pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
 
 function newSess(){return{id:uid(),date:today(),done:false,paid:false,comment:''}}
 function newPkg(n){const p={id:uid(),planned:n,sessions:[],payments:[]};for(let i=0;i<n;i++)p.sessions.push(newSess());return p}
@@ -184,6 +194,7 @@ function migrate(d){
     delete c.sessions;delete c.payments;delete c.planned;
     c.packages.forEach(p=>{if(!p.id)p.id=uid();p.sessions=p.sessions||[];p.payments=p.payments||[];p.planned=p.sessions.length});
     if(!c.packages.length)c.packages.push(newPkg(0));
+    c.files=Array.isArray(c.files)?c.files:[];
   });
   return d;
 }
@@ -234,7 +245,10 @@ function vSummary(){
   const rows=S.clients.map(c=>{const s=stats(c);all+=s.received;ad+=s.done;ap+=s.paid;au+=s.pending;
     return `<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(s.received)}</span></div>
     <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · Done ${s.done} · Paid ${s.paid} · Unpaid ${s.pending}</div></button>`}).join('');
-  return `<div class="card hero"><h2><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Monthly income</h2>
+  return `<div class="card"><h2>🔍 Find a client</h2>
+    <input type="search" id="q" placeholder="Name or health concern…" value="${esc(ui.q)}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+    <div id="qres">${searchHtml(ui.q)}</div></div>
+  <div class="card hero"><h2><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Monthly income</h2>
     <div class="two"><div><label class="f">Month</label><input type="month" id="month" value="${m}"></div>
     <label class="chk" style="margin-top:28px"><input type="checkbox" id="actonly" ${ui.activeOnly?'checked':''}> Active clients only</label></div>
     <div class="big" style="margin-top:10px">${money(total)}</div>
@@ -282,6 +296,11 @@ function vClient(c){
     <div><label class="f">Healing type</label><select data-k="c" data-id="${c.id}" data-f="type">${opts(TYPES,c.type)}</select></div></div>
     <div class="btns"><button class="btn red sm" data-act="delClient">Delete this client</button></div>
   </details>
+  <details class="card" id="att" ${ui.attOpen?'open':''}><summary>📎 Attachments · <span class="badge t">${c.files.length}</span></summary>
+    <div class="hint" style="margin-top:6px">Images, PDF, Word or Excel files. Maximum 5 MB each. No other file types are allowed.</div>
+    <div class="btns"><button class="btn sm" data-act="attach">+ Attach file</button></div>
+    ${c.files.length?c.files.map(fileRow).join(''):'<div class="empty" style="margin-top:8px">No files attached.</div>'}
+  </details>
   <div class="card"><h2>📝 Summary</h2>
     <div class="cm"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Short summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
     ${micBtn('c',c.id,'summary','summary')}</div>
@@ -327,15 +346,165 @@ function pkHtml(c,p,idx,isLast){
 function render(){
   if(ui.tab!=='summary'&&!cur())ui.tab='summary';
   stopDict();
+  thumbUrls.forEach(u=>URL.revokeObjectURL(u));thumbUrls=[];
   const y=window.scrollY;
   renderTabs();
   const c=cur();
   $('#app').innerHTML=c?vClient(c):vSummary();
   window.scrollTo(0,y);
+  if(c)hydrateThumbs();
 }
 function refreshStats(){
   const c=cur();const el=$('#stats');if(c&&el)el.innerHTML=statsHtml(c);const w=$('#who');if(c&&w)w.innerHTML=whoHtml(c);
   if(c)c.packages.forEach((p,i)=>{const sm=document.querySelector(`details.pk[data-pk="${p.id}"]>summary`);if(sm)sm.innerHTML=pkSummary(p,i)});
+}
+
+/* ---------- search (typo tolerant) ---------- */
+function norm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{M}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim()}
+function pkey(w){
+  return w.replace(/ph/g,'f').replace(/kh/g,'k').replace(/gh/g,'g').replace(/w/g,'v').replace(/z/g,'j').replace(/q/g,'k')
+    .replace(/c(?=[ei])/g,'s').replace(/c/g,'k').replace(/ee|ie|ea/g,'i').replace(/oo|ou/g,'u').replace(/aa/g,'a')
+    .replace(/y/g,'i').replace(/([bcdfgjklmnpqrstvx])h/g,'$1').replace(/(.)\1+/g,'$1');
+}
+function lev(a,b){
+  if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const cur=[i];
+    for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));
+    prev=cur;
+  }
+  return prev[b.length];
+}
+function tokScore(q,w){
+  if(q===w)return 1;
+  if(q.length>=2&&w.startsWith(q))return .92;
+  if(q.length<3)return 0;
+  if(w.includes(q))return .78;
+  const kq=pkey(q),kw=pkey(w);
+  if(kq===kw)return .9;
+  if(kq.length>=3&&kw.startsWith(kq))return .8;
+  const L=Math.max(q.length,w.length);
+  if(L>=4){const d=lev(q,w);if(d<=(L>=7?2:1)&&1-d/L>=.6)return(1-d/L)*.85}
+  if(Math.max(kq.length,kw.length)>=4&&lev(kq,kw)<=1)return .75;
+  return 0;
+}
+function fieldScore(qt,text){
+  const words=[...new Set(norm(text).split(' ').filter(Boolean))];
+  if(!words.length)return 0;
+  let sum=0;
+  qt.forEach(q=>{let b=0;for(const w of words){const v=tokScore(q,w);if(v>b)b=v;if(b===1)break}sum+=b});
+  return sum/qt.length;
+}
+function snippet(text,qt){
+  const parts=String(text||'').split(/(\s+)/);
+  let first=-1;
+  const html=parts.map((w,i)=>{
+    const nw=norm(w);
+    if(nw&&qt.some(q=>tokScore(q,nw)>=.7)){if(first<0)first=i;return '<mark>'+esc(w)+'</mark>'}
+    return esc(w);
+  });
+  const from=Math.max(0,first<0?0:first-6),to=Math.min(html.length,from+16);
+  return (from>0?'…':'')+html.slice(from,to).join('')+(to<html.length?'…':'');
+}
+function searchClients(query){
+  const qt=norm(query).split(' ').filter(Boolean);
+  if(!qt.length)return[];
+  const digits=String(query).replace(/\D/g,'');
+  return S.clients.map(c=>{
+    const cand=[{s:fieldScore(qt,c.name),why:''}];
+    if(digits.length>=4&&String(c.phone||'').replace(/\D/g,'').includes(digits))cand.push({s:.95,why:'📞 Phone: '+esc(c.phone)});
+    if(c.concern)cand.push({s:fieldScore(qt,c.concern)*.88,why:'🩺 Health concern: '+snippet(c.concern,qt)});
+    if(c.summary)cand.push({s:fieldScore(qt,c.summary)*.82,why:'📝 Summary: '+snippet(c.summary,qt)});
+    if(c.city)cand.push({s:fieldScore(qt,c.city)*.7,why:'📍 '+snippet(c.city,qt)});
+    const cm=allS(c).map(x=>x.comment).filter(Boolean).join(' · ');
+    if(cm)cand.push({s:fieldScore(qt,cm)*.65,why:'💬 Session comment: '+snippet(cm,qt)});
+    const best=cand.reduce((a,b)=>b.s>a.s?b:a);
+    return{c,score:best.s,why:best.why};
+  }).filter(r=>r.score>=.5).sort((a,b)=>b.score-a.score||(a.c.name||'').localeCompare(b.c.name||''));
+}
+function searchHtml(q){
+  if(!norm(q))return '<div class="hint">Type a name (even with a spelling mistake) or a health condition, like “back pain”.</div>';
+  const res=searchClients(q);
+  if(!res.length)return '<div class="empty">No client found.<br>Try another spelling or a different word.</div>';
+  return `<div class="hint" style="margin:8px 0 0">${res.length} client${res.length>1?'s':''} found</div>`+res.map(r=>`<button class="cl" data-tab="${r.c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(r.c.name))}</span>${esc(r.c.name||'Unnamed')}</span><span><span class="badge ${r.c.status}">${r.c.status}</span></span></div>${r.why?`<div class="why">${r.why}</div>`:''}</button>`).join('');
+}
+
+/* ---------- attachments (stored in the phone's file database, 5 MB max each) ---------- */
+const MAXB=5*1024*1024;
+const EXT={jpg:'image',jpeg:'image',png:'image',gif:'image',webp:'image',heic:'image',heif:'image',pdf:'pdf',doc:'word',docx:'word',xls:'excel',xlsx:'excel'};
+const KIND={image:'Image',pdf:'PDF',word:'Word',excel:'Excel'}, KICON={image:'🖼️',pdf:'📕',word:'📘',excel:'📗'};
+let _db=null;
+function idb(){return _db||(_db=new Promise((res,rej)=>{const r=indexedDB.open('pranacare-files',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+function idbTx(mode,fn){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('files',mode);const rq=fn(t.objectStore('files'));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}
+const idbPut=r=>idbTx('readwrite',s=>s.put(r)), idbGet=id=>idbTx('readonly',s=>s.get(id)), idbDel=id=>idbTx('readwrite',s=>s.delete(id));
+function sniff(b){
+  const t=(i,n)=>String.fromCharCode(...b.slice(i,i+n));
+  if(t(0,4)==='%PDF')return'pdf';
+  if(b[0]===0x89&&t(1,3)==='PNG')return'image';
+  if(b[0]===0xFF&&b[1]===0xD8&&b[2]===0xFF)return'image';
+  if(t(0,3)==='GIF')return'image';
+  if(t(0,4)==='RIFF'&&t(8,4)==='WEBP')return'image';
+  if(t(4,4)==='ftyp'&&/^(heic|heix|hevc|hevx|mif1|msf1)$/.test(t(8,4)))return'image';
+  if(b[0]===0x50&&b[1]===0x4B)return'zip';
+  if(b[0]===0xD0&&b[1]===0xCF&&b[2]===0x11&&b[3]===0xE0)return'ole';
+  return null;
+}
+async function checkFile(f){
+  const ext=(f.name.split('.').pop()||'').toLowerCase(),cat=EXT[ext];
+  if(!cat)return{err:'This type of file is not allowed. Only images, PDF, Word and Excel files can be attached.'};
+  if(f.size===0)return{err:'The file is empty.'};
+  if(f.size>MAXB)return{err:'The file is '+(f.size/1048576).toFixed(1)+' MB. The maximum allowed is 5 MB.'};
+  const got=sniff(new Uint8Array(await f.slice(0,16).arrayBuffer()));
+  const ok=got===cat||((got==='zip'||got==='ole')&&(cat==='word'||cat==='excel'));
+  if(!ok)return{err:'The file contents do not match a real '+KIND[cat]+' file.'};
+  return{cat};
+}
+const fsize=n=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function fileRow(f){
+  return `<div class="frow"><div class="fth" data-thumb="${f.id}">${KICON[f.type]||'📄'}</div>
+  <div class="finfo"><div class="fname">${esc(f.name)}</div><div class="hint" style="margin:0">${KIND[f.type]||'File'} · ${fsize(f.size)} · ${fdate(f.date)}</div></div>
+  <div class="facts"><button class="btn sec sm" data-act="openFile" data-id="${f.id}">${f.type==='image'?'View':'Open'}</button><button class="btn red sm" data-act="delFile" data-id="${f.id}">Delete</button></div></div>`;
+}
+function hydrateThumbs(){
+  const c=cur();if(!c||!ui.attOpen)return;
+  c.files.filter(f=>f.type==='image').forEach(f=>{
+    idbGet(f.id).then(rec=>{
+      const el=document.querySelector(`[data-thumb="${f.id}"]`);
+      if(rec&&rec.blob&&el){const u=URL.createObjectURL(rec.blob);thumbUrls.push(u);el.innerHTML=`<img src="${u}" alt="">`}
+    }).catch(()=>{});
+  });
+}
+async function attachFiles(list){
+  const c=cur();if(!c)return;
+  const bad=[];let ok=0;
+  for(const f of list){
+    const r=await checkFile(f);
+    if(r.err){bad.push('• '+f.name+': '+r.err);continue}
+    try{
+      const id=uid();
+      await idbPut({id,clientId:c.id,name:f.name,blob:f});
+      c.files.push({id,name:f.name,type:r.cat,size:f.size,date:today()});ok++;
+    }catch(e){bad.push('• '+f.name+': Could not save (phone storage may be full).')}
+  }
+  if(ok){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}save();ui.attOpen=true;render();toast(ok+' file(s) attached')}
+  if(bad.length)alert('Not attached:\n\n'+bad.join('\n'));
+}
+function saveBlob(name,blob){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function openFile(id,download){
+  const c=cur();const f=c&&c.files.find(x=>x.id===id);if(!f)return;
+  let rec=null;try{rec=await idbGet(id)}catch(e){}
+  if(!rec||!rec.blob){toast('This file is not stored on this phone');return}
+  if(f.type==='image'&&!download){
+    if(dlgUrl)URL.revokeObjectURL(dlgUrl);
+    dlgUrl=URL.createObjectURL(rec.blob);
+    dlg.innerHTML=`<h3>${esc(f.name)}</h3><div style="text-align:center"><img src="${dlgUrl}" alt="" style="max-width:100%;max-height:60vh;border-radius:10px" onerror="this.outerHTML='<div class=hint>Preview not available on this phone. Use Download.</div>'"></div>
+    <div class="btns"><button class="btn sec" data-act="dlFile" data-id="${f.id}">Download</button><button class="btn" data-act="close">Close</button></div>`;
+    dlg.showModal();
+  }else saveBlob(f.name,rec.blob);
 }
 
 /* ---------- events ---------- */
@@ -378,8 +547,12 @@ $('#app').addEventListener('input',e=>{
   const o=findObj(c,k,el.dataset.id);
   if(o){o[el.dataset.f]=el.value;save()}
 });
+$('#app').addEventListener('input',e=>{
+  if(e.target.id==='q'){ui.q=e.target.value;const r=$('#qres');if(r)r.innerHTML=searchHtml(ui.q)}
+});
 $('#app').addEventListener('toggle',e=>{
   if(e.target.id==='prof')ui.profileOpen=e.target.open;
+  else if(e.target.id==='att'){ui.attOpen=e.target.open;if(e.target.open)hydrateThumbs()}
   else if(e.target.dataset&&e.target.dataset.pk)ui.pkOpen[e.target.dataset.pk]=e.target.open;
 },true);
 
@@ -390,10 +563,10 @@ document.addEventListener('click',e=>{
   switch(t.dataset.act){
     case'addClient':{
       const name=(prompt('Client name?')||'').trim();if(!name)return;
-      const n={id:uid(),name,phone:'',ageGender:'',city:'',concern:'',startDate:today(),status:'Active',type:'Advanced',packages:[newPkg(0)]};
+      const n={id:uid(),name,phone:'',ageGender:'',city:'',concern:'',startDate:today(),status:'Active',type:'Advanced',packages:[newPkg(0)],files:[]};
       S.clients.push(n);save();ui.tab=n.id;ui.profileOpen=true;render();window.scrollTo(0,0);break}
     case'delClient':
-      if(c&&confirm('Delete '+(c.name||'this client')+' and ALL their records? This cannot be undone.')){S.clients=S.clients.filter(x=>x!==c);save();ui.tab='summary';render()}break;
+      if(c&&confirm('Delete '+(c.name||'this client')+' and ALL their records? This cannot be undone.')){c.files.forEach(f=>idbDel(f.id).catch(()=>{}));S.clients=S.clients.filter(x=>x!==c);save();ui.tab='summary';render()}break;
     case'addSession':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.sessions.push(newSess());pk.planned=Math.max(pk.planned||0,pk.sessions.length);ui.pkOpen[pk.id]=true;save();render()}}break;
     case'addPackage':if(c){
       const v=prompt('How many sessions in this new set?','5');if(v===null)break;
@@ -402,6 +575,11 @@ document.addEventListener('click',e=>{
     case'delPackage':if(c){const i=c.packages.findIndex(x=>x.id===id);
       if(i>=0&&confirm('Delete Set '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
     case'dict':startDict(t);break;
+    case'attach':$('#attFile').click();break;
+    case'openFile':openFile(id,false);break;
+    case'dlFile':openFile(id,true);break;
+    case'delFile':if(c){const f=c.files.find(x=>x.id===id);
+      if(f&&confirm('Delete the file "'+f.name+'"? This cannot be undone.')){idbDel(id).catch(()=>{});c.files=c.files.filter(x=>x.id!==id);save();ui.attOpen=true;render()}}break;
     case'update':{toast('Checking for update…');
       (navigator.serviceWorker?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(),700));break}
     case'addPayment':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.payments.push({id:uid(),date:today(),amount:0,sessions:0,note:''});ui.pkOpen[pk.id]=true;save();render()}}break;
@@ -464,7 +642,7 @@ function startDict(btn){
 
 /* ---------- menu / backup ---------- */
 const dlg=$('#dlg');
-function closeDlg(){dlg.close()}
+function closeDlg(){dlg.close();if(dlgUrl){URL.revokeObjectURL(dlgUrl);dlgUrl=null}}
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
 function openMenu(){
   dlg.innerHTML=`<h3>Menu</h3>
@@ -476,7 +654,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 16</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 17</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
@@ -500,6 +678,7 @@ function exportCsv(){
   });
   download('pranacare-'+today()+'.csv','text/csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'));toast('CSV saved');
 }
+$('#attFile').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';if(l.length)attachFiles(l)});
 $('#importFile').addEventListener('change',e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   const r=new FileReader();
