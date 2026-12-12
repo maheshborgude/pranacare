@@ -1,4 +1,4 @@
-const CACHE = 'pranacare-v12';
+const CACHE = 'pranacare-v13';
 const FILES = ['./', './index.html', './manifest.webmanifest', './logo.png', './gold-192.png','./gold-512.png', './gold-maskable-512.png'];
 
 self.addEventListener('install', e => {

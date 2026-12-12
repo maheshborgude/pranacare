@@ -94,6 +94,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid #14a394;border-color:#
 .row.ok{border-left-color:#22c55e}.row.due{border-left-color:#f59e0b}.row.prog{border-left-color:#94a3b8}
 .empty{background:#f4f9f8;border-radius:14px}
 .ico{vertical-align:-4px;margin-right:8px}
+.hd.sub{margin-top:16px;padding-top:10px;border-top:1px dashed var(--bd)}
+.hd h3{margin:0;font-size:16px;color:var(--g)}
+details.pk>summary{font-size:17px;line-height:1.9}
+details.pk>summary .badge{vertical-align:middle}
 .top h1{display:flex;align-items:center}
 .logo{height:40px;width:auto;border-radius:10px;background:#fff;margin-right:10px;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 dialog{border:0;border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:720px;margin:auto auto 0;box-shadow:0 -4px 20px rgba(0,0,0,.25)}
@@ -135,19 +139,40 @@ const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
 const STATUS=['Active','Paused','Complete'], TYPES=['Advanced','Psychotherapy','Both'];
 
 let S=load();
-let ui={tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
+let ui={pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
 
-function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.clients))return d}catch(e){}return{clients:[]}}
+function newSess(){return{id:uid(),date:today(),done:false,paid:false,comment:''}}
+function newPkg(n){const p={id:uid(),planned:n,sessions:[],payments:[]};for(let i=0;i<n;i++)p.sessions.push(newSess());return p}
+function migrate(d){
+  d.clients.forEach(c=>{
+    if(!c.id)c.id=uid();
+    if(!Array.isArray(c.packages))c.packages=[{id:uid(),planned:c.planned||0,sessions:c.sessions||[],payments:c.payments||[]}];
+    delete c.sessions;delete c.payments;delete c.planned;
+    c.packages.forEach(p=>{if(!p.id)p.id=uid();p.sessions=p.sessions||[];p.payments=p.payments||[];p.planned=p.planned||0});
+    if(!c.packages.length)c.packages.push(newPkg(0));
+  });
+  return d;
+}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.clients))return migrate(d)}catch(e){}return{clients:[]}}
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 const cur=()=>S.clients.find(c=>c.id===ui.tab);
 
-function stats(c){
-  const done=c.sessions.filter(s=>s.done).length;
-  const paid=c.sessions.filter(s=>s.paid).length;
-  const pending=c.sessions.filter(s=>s.done&&!s.paid).length;
-  const received=c.payments.reduce((a,p)=>a+(Number(p.amount)||0),0);
-  const covered=c.payments.reduce((a,p)=>a+(Number(p.sessions)||0),0);
-  return{done,paid,pending,received,covered};
+const allS=c=>c.packages.flatMap(p=>p.sessions), allP=c=>c.packages.flatMap(p=>p.payments);
+function tally(ss,ps){
+  const done=ss.filter(s=>s.done).length;
+  const paid=ss.filter(s=>s.paid).length;
+  const pending=ss.filter(s=>s.done&&!s.paid).length;
+  const received=ps.reduce((a,p)=>a+(Number(p.amount)||0),0);
+  const covered=ps.reduce((a,p)=>a+(Number(p.sessions)||0),0);
+  return{done,paid,pending,received,covered,count:ss.length};
+}
+const stats=c=>tally(allS(c),allP(c));
+const pkgStats=p=>tally(p.sessions,p.payments);
+function findObj(c,k,id){
+  if(k==='c')return c;
+  if(k==='k')return c.packages.find(p=>p.id===id);
+  const list=k==='s'?'sessions':'payments';
+  for(const p of c.packages){const o=p[list].find(x=>x.id===id);if(o)return o}
 }
 
 /* ---------- views ---------- */
@@ -165,9 +190,9 @@ function vSummary(){
   const pool=S.clients.filter(c=>!ui.activeOnly||c.status==='Active');
   let total=0,np=0,ns=0;
   const per=pool.map(c=>{
-    const pays=c.payments.filter(p=>(p.date||'').startsWith(m));
+    const pays=allP(c).filter(p=>(p.date||'').startsWith(m));
     const amt=pays.reduce((a,p)=>a+(Number(p.amount)||0),0);
-    const done=c.sessions.filter(s=>s.done&&(s.date||'').startsWith(m)).length;
+    const done=allS(c).filter(s=>s.done&&(s.date||'').startsWith(m)).length;
     total+=amt;np+=pays.length;ns+=done;
     return{c,amt,done};
   }).filter(x=>x.amt>0||x.done>0);
@@ -191,7 +216,7 @@ function vSummary(){
 function statsHtml(c){
   const s=stats(c);
   return `<div class="grid4"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.paid}</b><span>Paid</span></div><div><b>${s.pending}</b><span>Unpaid</span></div><div><b>${money(s.received)}</b><span>Received</span></div></div>`+
-    (c.planned>0?`<div class="hint">Healing: ${s.done} of ${c.planned} sessions done</div>`:'')+
+    (s.count>0?`<div class="hint">Healing: ${s.done} of ${s.count} sessions done · ${c.packages.length} package(s)</div>`:`<div class="hint">${c.packages.length} package(s)</div>`)+
     (s.covered?`<div class="hint">Payments entered cover ${s.covered} session(s)</div>`:'');
 }
 const ini=n=>((n||'?').trim()[0]||'?').toUpperCase();
@@ -206,8 +231,6 @@ function fld(c,f,label,type='text'){
 }
 
 function vClient(c){
-  const ss=c.sessions.map((s,i)=>({s,i})).sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||'')||a.i-b.i).map((x,n)=>({...x.s,n:n+1}));
-  const ps=[...c.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   return `<div class="card"><div class="who" id="who">${whoHtml(c)}</div><div id="stats">${statsHtml(c)}</div></div>
   <details class="card" id="prof" ${ui.profileOpen?'open':''}><summary>👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span></summary>
     ${fld(c,'name','Name')}${fld(c,'phone','Phone','tel')}${fld(c,'ageGender','Age / Gender')}${fld(c,'city','Address / City')}
@@ -223,27 +246,42 @@ function vClient(c){
     <div class="cm"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Short summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
     ${micBtn('c',c.id,'summary','summary')}</div>
   </div>
-  <div class="card"><div class="hd"><h2>🧘 Healing sessions</h2><button class="btn sm" data-act="addSession">+ Session</button></div>
-    <label class="f" style="margin-top:0">Number of sessions (e.g. 5 in a package)</label>
-    <input type="number" inputmode="numeric" min="0" max="100" placeholder="0" data-k="c" data-id="${c.id}" data-f="planned" value="${c.planned||''}">
-    <div class="hint">Typing a number creates that many separate session records. Each one has its own date, status, payment tick and comment.</div>
-    ${ss.length?ss.map(s=>`<div class="row ${s.done?(s.paid?'ok':'due'):'prog'}"><div class="sno">Session ${s.n}</div><label class="f" style="margin-top:0">Date</label>
-      <input type="date" data-k="s" data-id="${s.id}" data-f="date" value="${esc(s.date)}">
-      <label class="f">Healing</label><select data-k="s" data-id="${s.id}" data-f="done"><option${s.done?'':' selected'}>In progress</option><option${s.done?' selected':''}>Done</option></select>
+  <div class="card"><div class="hd"><h2>📦 Packages</h2><button class="btn sm" data-act="addPackage">+ New package</button></div>
+    <div class="hint" style="margin-top:0">Each time the client buys a new set of sessions, add a new package. Every package keeps its own sessions and payment.</div></div>
+  ${[...c.packages].map((p,i)=>pkHtml(c,p,i,i===c.packages.length-1)).reverse().join('')}`;
+}
+
+function pkSummary(p,idx){
+  const t=pkgStats(p);
+  const full=t.count>0&&t.done===t.count;
+  return `📦 Package ${idx+1} <span class="badge ${full?'':'Paused'}">${t.done} of ${t.count} done</span> <span class="badge t">${money(t.received)}</span>`;
+}
+function pkHtml(c,p,idx,isLast){
+  const ss=p.sessions.map((s,i)=>({s,i})).sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||'')||a.i-b.i).map((x,n)=>({...x.s,n:n+1}));
+  const pays=[...p.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const open=ui.pkOpen[p.id]!==undefined?ui.pkOpen[p.id]:isLast;
+  return `<details class="card pk" data-pk="${p.id}" ${open?'open':''}><summary>${pkSummary(p,idx)}</summary>
+    <label class="f">Number of sessions in this package</label>
+    <input type="number" inputmode="numeric" min="0" max="100" placeholder="0" data-k="k" data-id="${p.id}" data-f="planned" value="${p.planned||''}">
+    <div class="hint">Typing a number creates that many separate session records.</div>
+    <div class="hd sub"><h3>💰 Payment received</h3><button class="btn sm" data-act="addPayment" data-id="${p.id}">+ Payment</button></div>
+    ${pays.length?pays.map(y=>`<div class="row"><label class="f" style="margin-top:0">Date received</label>
+      <input type="date" data-k="p" data-id="${y.id}" data-f="date" value="${esc(y.date)}">
+      <div class="two"><div><label class="f">Amount (₹)</label><input type="number" inputmode="decimal" min="0" data-k="p" data-id="${y.id}" data-f="amount" value="${y.amount||''}"></div>
+      <div><label class="f">Sessions covered</label><input type="number" inputmode="numeric" min="0" data-k="p" data-id="${y.id}" data-f="sessions" value="${y.sessions||''}"></div></div>
+      <label class="f">Note (optional)</label><div class="cm"><input type="text" data-k="p" data-id="${y.id}" data-f="note" value="${esc(y.note)}">${micBtn('p',y.id,'note','note')}</div>
+      <div class="rowbtm"><button class="btn red sm" data-act="delPayment" data-id="${y.id}">Delete</button></div></div>`).join(''):'<div class="empty">No payment yet.</div>'}
+    <div class="hd sub"><h3>🧘 Healing sessions</h3><button class="btn sm" data-act="addSession" data-id="${p.id}">+ Session</button></div>
+    ${ss.length?ss.map(x=>`<div class="row ${x.done?(x.paid?'ok':'due'):'prog'}"><div class="sno">Session ${x.n}</div><label class="f" style="margin-top:0">Date</label>
+      <input type="date" data-k="s" data-id="${x.id}" data-f="date" value="${esc(x.date)}">
+      <label class="f">Healing</label><select data-k="s" data-id="${x.id}" data-f="done"><option${x.done?'':' selected'}>In progress</option><option${x.done?' selected':''}>Done</option></select>
       <div class="chks">
-      <label class="chk"><input type="checkbox" data-k="s" data-id="${s.id}" data-f="paid" ${s.paid?'checked':''}> Payment received</label></div>
-      <div class="cm"><textarea rows="2" placeholder="Comment / feedback" data-k="s" data-id="${s.id}" data-f="comment">${esc(s.comment)}</textarea>
-      ${micBtn('s',s.id,'comment','comment')}</div>
-      <div class="rowbtm"><button class="btn red sm" data-act="delSession" data-id="${s.id}">Delete</button></div></div>`).join(''):'<div class="empty">No sessions yet.</div>'}
-  </div>
-  <div class="card"><div class="hd"><h2>💰 Payments received</h2><button class="btn sm" data-act="addPayment">+ Payment</button></div>
-    ${ps.length?ps.map(p=>`<div class="row"><label class="f" style="margin-top:0">Date received</label>
-      <input type="date" data-k="p" data-id="${p.id}" data-f="date" value="${esc(p.date)}">
-      <div class="two"><div><label class="f">Amount (₹)</label><input type="number" inputmode="decimal" min="0" data-k="p" data-id="${p.id}" data-f="amount" value="${p.amount||''}"></div>
-      <div><label class="f">Sessions covered</label><input type="number" inputmode="numeric" min="0" data-k="p" data-id="${p.id}" data-f="sessions" value="${p.sessions||''}"></div></div>
-      <label class="f">Note (optional)</label><div class="cm"><input type="text" data-k="p" data-id="${p.id}" data-f="note" value="${esc(p.note)}">${micBtn('p',p.id,'note','note')}</div>
-      <div class="rowbtm"><button class="btn red sm" data-act="delPayment" data-id="${p.id}">Delete</button></div></div>`).join(''):'<div class="empty">No payments yet.</div>'}
-  </div>`;
+      <label class="chk"><input type="checkbox" data-k="s" data-id="${x.id}" data-f="paid" ${x.paid?'checked':''}> Payment received</label></div>
+      <div class="cm"><textarea rows="2" placeholder="Comment / feedback" data-k="s" data-id="${x.id}" data-f="comment">${esc(x.comment)}</textarea>
+      ${micBtn('s',x.id,'comment','comment')}</div>
+      <div class="rowbtm"><button class="btn red sm" data-act="delSession" data-id="${x.id}">Delete</button></div></div>`).join(''):'<div class="empty">No sessions yet.</div>'}
+    <div class="btns"><button class="btn red sm" data-act="delPackage" data-id="${p.id}">Delete this package</button></div>
+  </details>`;
 }
 
 function render(){
@@ -255,7 +293,10 @@ function render(){
   $('#app').innerHTML=c?vClient(c):vSummary();
   window.scrollTo(0,y);
 }
-function refreshStats(){const c=cur();const el=$('#stats');if(c&&el)el.innerHTML=statsHtml(c);const w=$('#who');if(c&&w)w.innerHTML=whoHtml(c)}
+function refreshStats(){
+  const c=cur();const el=$('#stats');if(c&&el)el.innerHTML=statsHtml(c);const w=$('#who');if(c&&w)w.innerHTML=whoHtml(c);
+  if(c)c.packages.forEach((p,i)=>{const sm=document.querySelector(`details.pk[data-pk="${p.id}"]>summary`);if(sm)sm.innerHTML=pkSummary(p,i)});
+}
 
 /* ---------- events ---------- */
 $('#app').addEventListener('change',e=>{
@@ -264,14 +305,14 @@ $('#app').addEventListener('change',e=>{
   if(el.id==='actonly'){ui.activeOnly=el.checked;render();return}
   const k=el.dataset.k;if(!k)return;
   const c=cur();if(!c)return;
-  const o=k==='c'?c:(k==='s'?c.sessions:c.payments).find(x=>x.id===el.dataset.id);
+  const o=findObj(c,k,el.dataset.id);
   if(!o)return;
   const f=el.dataset.f;
   o[f]=(k==='s'&&f==='done')?el.value==='Done':el.type==='checkbox'?el.checked:el.type==='number'?(parseFloat(el.value)||0):el.value;
-  if(k==='c'&&f==='planned'){
+  if(k==='k'&&f==='planned'){
     const want=Math.min(Math.max(Math.round(o.planned)||0,0),100);o.planned=want;
-    while(c.sessions.length<want)c.sessions.push({id:uid(),date:today(),done:false,paid:false,comment:''});
-    save();render();return}
+    while(o.sessions.length<want)o.sessions.push(newSess());
+    ui.pkOpen[o.id]=true;save();render();return}
   save();
   if(k==='c'){renderTabs();if(['status','type'].includes(el.dataset.f)){const sm=$('#prof summary');if(sm)sm.innerHTML=`👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>`}}
   refreshStats();
@@ -280,10 +321,13 @@ $('#app').addEventListener('input',e=>{
   const el=e.target,k=el.dataset.k;
   if(!k||!(el.tagName==='TEXTAREA'||el.type==='text'||el.type==='tel'))return;
   const c=cur();if(!c)return;
-  const o=k==='c'?c:(k==='s'?c.sessions:c.payments).find(x=>x.id===el.dataset.id);
+  const o=findObj(c,k,el.dataset.id);
   if(o){o[el.dataset.f]=el.value;save()}
 });
-$('#app').addEventListener('toggle',e=>{if(e.target.id==='prof')ui.profileOpen=e.target.open},true);
+$('#app').addEventListener('toggle',e=>{
+  if(e.target.id==='prof')ui.profileOpen=e.target.open;
+  else if(e.target.dataset&&e.target.dataset.pk)ui.pkOpen[e.target.dataset.pk]=e.target.open;
+},true);
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
@@ -292,17 +336,23 @@ document.addEventListener('click',e=>{
   switch(t.dataset.act){
     case'addClient':{
       const name=(prompt('Client name?')||'').trim();if(!name)return;
-      const n={id:uid(),name,phone:'',ageGender:'',city:'',concern:'',startDate:today(),status:'Active',type:'Advanced',sessions:[],payments:[]};
+      const n={id:uid(),name,phone:'',ageGender:'',city:'',concern:'',startDate:today(),status:'Active',type:'Advanced',packages:[newPkg(0)]};
       S.clients.push(n);save();ui.tab=n.id;ui.profileOpen=true;render();window.scrollTo(0,0);break}
     case'delClient':
       if(c&&confirm('Delete '+(c.name||'this client')+' and ALL their records? This cannot be undone.')){S.clients=S.clients.filter(x=>x!==c);save();ui.tab='summary';render()}break;
-    case'addSession':if(c){c.sessions.push({id:uid(),date:today(),done:false,paid:false,comment:''});c.planned=Math.max(c.planned||0,c.sessions.length);save();render()}break;
+    case'addSession':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.sessions.push(newSess());pk.planned=Math.max(pk.planned||0,pk.sessions.length);ui.pkOpen[pk.id]=true;save();render()}}break;
+    case'addPackage':if(c){
+      const v=prompt('How many sessions in this new package?','5');if(v===null)break;
+      const n=parseInt(v,10);if(!(n>=0)){toast('Enter a number');break}
+      const pk=newPkg(Math.min(n,100));c.packages.push(pk);ui.pkOpen[pk.id]=true;save();render();toast('Package '+c.packages.length+' added');break}
+    case'delPackage':if(c){const i=c.packages.findIndex(x=>x.id===id);
+      if(i>=0&&confirm('Delete Package '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
     case'dict':startDict(t);break;
     case'update':{toast('Checking for update…');
       (navigator.serviceWorker?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(),700));break}
-    case'addPayment':if(c){c.payments.push({id:uid(),date:today(),amount:0,sessions:0,note:''});save();render()}break;
-    case'delSession':if(c&&confirm('Delete this session?')){c.sessions=c.sessions.filter(x=>x.id!==id);save();render()}break;
-    case'delPayment':if(c&&confirm('Delete this payment?')){c.payments=c.payments.filter(x=>x.id!==id);save();render()}break;
+    case'addPayment':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.payments.push({id:uid(),date:today(),amount:0,sessions:0,note:''});ui.pkOpen[pk.id]=true;save();render()}}break;
+    case'delSession':if(c&&confirm('Delete this session?')){c.packages.forEach(p=>{p.sessions=p.sessions.filter(x=>x.id!==id)});save();render()}break;
+    case'delPayment':if(c&&confirm('Delete this payment?')){c.packages.forEach(p=>{p.payments=p.payments.filter(x=>x.id!==id)});save();render()}break;
     case'menu':openMenu();break;
     case'close':closeDlg();break;
     case'exportJson':exportJson();break;
@@ -372,7 +422,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 12</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 13</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
@@ -384,12 +434,15 @@ function download(name,type,content){
 function exportJson(){download('pranacare-backup-'+today()+'.json','application/json',JSON.stringify(S,null,1));toast('Backup saved')}
 function exportCsv(){
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const rows=[['Client','Phone','Age/Gender','City','Health concern','Summary','Start date','Status','Type','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
+  const rows=[['Client','Phone','Age/Gender','City','Health concern','Summary','Start date','Status','Type','Package','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
   S.clients.forEach(c=>{
     const b=[c.name,c.phone,c.ageGender,c.city,c.concern,c.summary,c.startDate,c.status,c.type];
-    c.sessions.forEach(s=>rows.push([...b,'Session',s.date,s.done?'Yes':'No',s.paid?'Yes':'No',s.comment,'','','']));
-    c.payments.forEach(p=>rows.push([...b,'Payment',p.date,'','','',p.amount,p.sessions,p.note]));
-    if(!c.sessions.length&&!c.payments.length)rows.push([...b,'','','','','','','','']);
+    c.packages.forEach((pk,i)=>{
+      const pn='Package '+(i+1);
+      pk.sessions.forEach(s=>rows.push([...b,pn,'Session',s.date,s.done?'Yes':'No',s.paid?'Yes':'No',s.comment,'','','']));
+      pk.payments.forEach(y=>rows.push([...b,pn,'Payment',y.date,'','','',y.amount,y.sessions,y.note]));
+      if(!pk.sessions.length&&!pk.payments.length)rows.push([...b,pn,'','','','','','','','']);
+    });
   });
   download('pranacare-'+today()+'.csv','text/csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'));toast('CSV saved');
 }
@@ -398,7 +451,7 @@ $('#importFile').addEventListener('change',e=>{
   const r=new FileReader();
   r.onload=()=>{try{const d=JSON.parse(r.result);if(!d||!Array.isArray(d.clients))throw 0;
     if(!confirm('Replace ALL current data with this backup ('+d.clients.length+' clients)?'))return;
-    d.clients.forEach(c=>{c.sessions=c.sessions||[];c.payments=c.payments||[];c.id=c.id||uid()});
+    migrate(d);
     S=d;save();ui.tab='summary';closeDlg();render();toast('Backup restored')}catch(x){toast('That file is not a valid backup')}};
   r.readAsText(f);
 });
