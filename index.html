@@ -94,6 +94,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #14a394;border-color:#
 .row.ok{border-left-color:#22c55e}.row.due{border-left-color:#f59e0b}.row.prog{border-left-color:#94a3b8}
 .empty{background:#f4f9f8;border-radius:14px}
 .ico{vertical-align:-4px;margin-right:8px}
+.cap{font-size:13px;font-weight:600;color:var(--g);margin-bottom:6px}
 .hd.sub{margin-top:16px;padding-top:10px;border-top:1px dashed var(--bd)}
 .hd h3{margin:0;font-size:16px;color:var(--g)}
 details.pk>summary{font-size:17px;line-height:1.9}
@@ -213,11 +214,17 @@ function vSummary(){
   </div>`;
 }
 
+const pkFinished=p=>{const t=pkgStats(p);return t.count>0&&t.done===t.count&&t.paid===t.count};
+function curPkg(c){
+  for(let i=c.packages.length-1;i>=0;i--)if(!pkFinished(c.packages[i]))return{p:c.packages[i],i,ongoing:true};
+  const i=c.packages.length-1;return{p:c.packages[i],i,ongoing:false};
+}
 function statsHtml(c){
-  const s=stats(c);
-  return `<div class="grid4"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.paid}</b><span>Paid</span></div><div><b>${s.pending}</b><span>Unpaid</span></div><div><b>${money(s.received)}</b><span>Received</span></div></div>`+
-    (s.count>0?`<div class="hint">Healing: ${s.done} of ${s.count} sessions done · ${c.packages.length} package(s)</div>`:`<div class="hint">${c.packages.length} package(s)</div>`)+
-    (s.covered?`<div class="hint">Payments entered cover ${s.covered} session(s)</div>`:'');
+  const cp=curPkg(c),s=pkgStats(cp.p),all=stats(c);
+  return `<div class="cap">📦 Package ${cp.i+1} · ${cp.ongoing?'ongoing':'completed'}</div>`+
+    `<div class="grid4"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.paid}</b><span>Paid</span></div><div><b>${s.pending}</b><span>Unpaid</span></div><div><b>${money(s.received)}</b><span>Received</span></div></div>`+
+    `<div class="hint">Healing: ${s.done} of ${s.count} sessions done`+(s.covered?` · payment covers ${s.covered}`:'')+`</div>`+
+    (c.packages.length>1?`<div class="hint">All ${c.packages.length} packages together: ${all.done} done · ${money(all.received)} received</div>`:'');
 }
 const ini=n=>((n||'?').trim()[0]||'?').toUpperCase();
 function whoHtml(c){
@@ -436,7 +443,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 14</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 15</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
