@@ -126,6 +126,9 @@ dialog{max-height:88vh;overflow:auto}
 .pn.ok{background:#dcfce7;color:#166534}.pn.due{background:#fff1d6;color:#8a4b00}
 .pn.warn{background:#fee2e2;color:#991b1b}.pn.tick{background:#ece4fa;color:#5b3f9e}
 .grid4 .amt{display:block;font-size:12px;font-weight:700;color:#b45309;margin-top:1px}
+.hhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.hhead h2{margin:0}
+.eyebtn{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(43,35,71,.25);background:rgba(255,255,255,.75);color:#2b2347;display:flex;align-items:center;justify-content:center;padding:0}
 .hd.sub{margin-top:16px;padding-top:10px;border-top:1px dashed var(--bd)}
 .hd h3{margin:0;font-size:16px;color:var(--g)}
 details.pk>summary{font-size:17px;line-height:1.9}
@@ -208,7 +211,7 @@ const STATUS=['Active','Paused','Complete'], TYPES=['Basic','Advanced','Psychoth
 
 let S=load();
 let thumbUrls=[],dlgUrl=null;
-let ui={pq:'',pf:'All',q:'',qOpen:false,sumOpen:false,pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
+let ui={showAmt:false,pq:'',pf:'All',q:'',qOpen:false,sumOpen:false,pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
 
 function newSess(){return{id:uid(),date:today(),done:false,paid:false,comment:''}}
 function newPkg(n){const p={id:uid(),planned:n,sessions:[],payments:[]};for(let i=0;i<n;i++)p.sessions.push(newSess());return p}
@@ -296,6 +299,9 @@ function openPicker(){
 }
 const pickerChips=()=>['All','Active','Paused','Complete'].map(v=>`<button type="button" class="chip${ui.pf===v?' on':''}" data-act="pfilter" data-v="${v}">${v}</button>`).join('');
 
+const amt=n=>ui.showAmt?money(n):'₹ ****';
+const EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.5 10.5 0 0112 19C5.6 19 2 12 2 12a18.5 18.5 0 015.1-5.9M9.9 5.2A9.7 9.7 0 0112 5c6.4 0 10 7 10 7a18.6 18.6 0 01-2.2 3.2M1 1l22 22"/><path d="M14.1 14.1a3 3 0 11-4.2-4.2"/></svg>';
 function healSpan(c){
   const ym=d=>String(d||'').slice(0,7);
   const ds=[c.startDate,...allS(c).map(x=>x.date),...allP(c).map(x=>x.date)].filter(Boolean).map(ym).sort();
@@ -325,22 +331,22 @@ function vSummary(){
     const t=tally(ss,ps);all+=t.received;ad+=t.done;ap+=t.paid;au+=t.pending;
     return{c,t,idle};
   }).filter(Boolean).sort((a,b)=>(a.c.name||'').localeCompare(b.c.name||''));
-  const rows=mrows.map(({c,t,idle})=>`<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(t.received)}</span></div>
+  const rows=mrows.map(({c,t,idle})=>`<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${amt(t.received)}</span></div>
     <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · ${idle?'Healing continues · no entries this month':`Done ${t.done} · Paid ${t.paid} · Unpaid ${t.pending}`}</div></button>`).join('');
   const sOpen=ui.qOpen||!!ui.q;
   const SEARCH_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
   return `${sOpen?`<div class="card sbox"><div class="cm"><input type="search" id="q" placeholder="Search by name or health concern…" value="${esc(ui.q)}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" class="xbtn" data-act="toggleSearch" aria-label="Close search">✕</button></div><div id="qres">${searchHtml(ui.q)}</div></div>`
     :`<div class="srow"><button type="button" class="sbtn" data-act="toggleSearch" aria-label="Search clients">${SEARCH_SVG}</button></div>`}
-  <div class="card hero"><h2><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Monthly income</h2>
+  <div class="card hero"><div class="hhead"><h2><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Monthly income</h2><button type="button" class="eyebtn" data-act="toggleAmt" aria-label="${ui.showAmt?'Hide amounts':'Show amounts'}">${ui.showAmt?EYE_OFF:EYE}</button></div>
     <div class="two"><div><label class="f">Month</label><input type="month" id="month" value="${m}"></div>
     <label class="chk" style="margin-top:28px"><input type="checkbox" id="actonly" ${ui.activeOnly?'checked':''}> Active clients only</label></div>
-    <div class="big" style="margin-top:10px">${money(total)}</div>
+    <div class="big" style="margin-top:10px">${amt(total)}</div>
     <div class="hint">${np} payment(s) received · ${ns} healing(s) done in this month</div>
-    ${per.length?per.map(x=>`<div class="line"><span>${esc(x.c.name||'Unnamed')}</span><span>${money(x.amt)} <span class="hint">· ${x.done} done</span></span></div>`).join(''):'<div class="hint">No entries for this month.</div>'}
+    ${per.length?per.map(x=>`<div class="line"><span>${esc(x.c.name||'Unnamed')}</span><span>${amt(x.amt)} <span class="hint">· ${x.done} done</span></span></div>`).join(''):'<div class="hint">No entries for this month.</div>'}
   </div>
   <div class="card"><h2>👥 All clients · ${esc(mLabel)}</h2>
     ${!S.clients.length?'<div class="empty">No clients yet.<br>Tap <b>+</b> at the top to add your first client.</div>'
-      :mrows.length?rows+`<div class="line" style="font-weight:700"><span>Total</span><span>${money(all)}</span></div><div class="hint">Done ${ad} · Paid ${ap} · Unpaid ${au}</div>`
+      :mrows.length?rows+`<div class="line" style="font-weight:700"><span>Total</span><span>${amt(all)}</span></div><div class="hint">Done ${ad} · Paid ${ap} · Unpaid ${au}</div>`
       :`<div class="empty">No records for ${esc(mLabel)}.</div>`}
   </div>`;
 }
@@ -675,7 +681,7 @@ $('#app').addEventListener('toggle',e=>{
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
-  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.profileOpen=false;ui.sumOpen=false;ui.pkOpen={};if(ui.tab!=='summary')addRecent(ui.tab);if(dlg.open)closeDlg();render();window.scrollTo(0,0);return}
+  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.showAmt=false;ui.profileOpen=false;ui.sumOpen=false;ui.pkOpen={};if(ui.tab!=='summary')addRecent(ui.tab);if(dlg.open)closeDlg();render();window.scrollTo(0,0);return}
   const id=t.dataset.id,c=cur();
   switch(t.dataset.act){
     case'addClient':{
@@ -693,6 +699,7 @@ document.addEventListener('click',e=>{
       if(i>=0&&confirm('Delete Set '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
     case'dict':startDict(t);break;
     case'clients':openPicker();break;
+    case'toggleAmt':ui.showAmt=!ui.showAmt;render();break;
     case'pfilter':ui.pf=t.dataset.v;$('#pchips').innerHTML=pickerChips();$('#plist').innerHTML=pickerList();break;
     case'attach':$('#attFile').click();break;
     case'toggleSearch':ui.qOpen=!(ui.qOpen||!!ui.q);if(!ui.qOpen)ui.q='';render();if(ui.qOpen){const i=$('#q');if(i)i.focus()}break;
@@ -775,7 +782,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 27</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 28</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
