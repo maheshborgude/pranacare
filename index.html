@@ -322,7 +322,7 @@ function pkSummary(p,idx){
 function pkHtml(c,p,idx,isLast){
   const ss=p.sessions.map((s,i)=>({s,i})).sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||'')||a.i-b.i).map((x,n)=>({...x.s,n:n+1}));
   const pays=[...p.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  const open=ui.pkOpen[p.id]!==undefined?ui.pkOpen[p.id]:isLast;
+  const open=!!ui.pkOpen[p.id];
   return `<details class="card pk" data-pk="${p.id}" ${open?'open':''}><summary>${pkSummary(p,idx)}</summary>
     <label class="f">Number of sessions in this set</label>
     <input type="number" inputmode="numeric" min="0" max="100" placeholder="0" data-k="k" data-id="${p.id}" data-f="planned" value="${p.planned||''}">
@@ -562,20 +562,20 @@ $('#app').addEventListener('toggle',e=>{
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
-  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.profileOpen=false;ui.sumOpen=false;render();window.scrollTo(0,0);return}
+  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.profileOpen=false;ui.sumOpen=false;ui.pkOpen={};render();window.scrollTo(0,0);return}
   const id=t.dataset.id,c=cur();
   switch(t.dataset.act){
     case'addClient':{
       const name=(prompt('Client name?')||'').trim();if(!name)return;
       const n={id:uid(),name,phone:'',ageGender:'',city:'',concern:'',startDate:today(),status:'Active',type:'Advanced',packages:[newPkg(0)],files:[]};
-      S.clients.push(n);save();ui.tab=n.id;ui.profileOpen=true;render();window.scrollTo(0,0);break}
+      S.clients.push(n);save();ui.tab=n.id;ui.profileOpen=false;ui.sumOpen=false;ui.pkOpen={};render();window.scrollTo(0,0);break}
     case'delClient':
       if(c&&confirm('Delete '+(c.name||'this client')+' and ALL their records? This cannot be undone.')){c.files.forEach(f=>idbDel(f.id).catch(()=>{}));S.clients=S.clients.filter(x=>x!==c);save();ui.tab='summary';render()}break;
     case'addSession':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.sessions.push(newSess());pk.planned=Math.max(pk.planned||0,pk.sessions.length);ui.pkOpen[pk.id]=true;save();render()}}break;
     case'addPackage':if(c){
       const v=prompt('How many sessions in this new set?','5');if(v===null)break;
       const n=parseInt(v,10);if(!(n>=0)){toast('Enter a number');break}
-      const pk=newPkg(Math.min(n,100));c.packages.push(pk);ui.pkOpen[pk.id]=true;save();render();toast('Set '+c.packages.length+' added');break}
+      const pk=newPkg(Math.min(n,100));c.packages.push(pk);save();render();toast('Set '+c.packages.length+' added');break}
     case'delPackage':if(c){const i=c.packages.findIndex(x=>x.id===id);
       if(i>=0&&confirm('Delete Set '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
     case'dict':startDict(t);break;
@@ -659,7 +659,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 22</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 23</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
