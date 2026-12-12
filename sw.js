@@ -1,5 +1,5 @@
-const CACHE = 'pranacare-v23';
-const FILES = ['./', './index.html', './manifest.webmanifest', './logo.png', './mic.png', './header.jpg', './bg.jpg', './gold-192.png','./gold-512.png', './gold-maskable-512.png'];
+const CACHE = 'pranacare-v24';
+const FILES = ['./', './index.html', './manifest.webmanifest', './mic.png', './header.jpg', './bg.jpg', './gold-192.png','./gold-512.png', './gold-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -131,7 +131,7 @@ body{background:transparent;color:var(--tx)}
 body::before{content:"";position:fixed;inset:0;background:url(bg.jpg) center/cover;opacity:.38;z-index:-1}
 header{background:url(header.jpg) center/cover;color:var(--ink);box-shadow:0 2px 10px rgba(122,91,184,.22);border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#f3b9dd,#b8a1e3,#9fe0d0) 1}
 .iconbtn{color:var(--ink)}
-.logo{border:2px solid #fff;box-shadow:0 1px 5px rgba(122,91,184,.35)}
+.logo{border:0;background:none;border-radius:10px;box-shadow:0 1px 5px rgba(122,91,184,.35)}
 .tab{background:rgba(255,255,255,.58);color:var(--ink);border:1px solid rgba(122,91,184,.22)}
 .tab.on{background:#fff;color:var(--viol);border:1.5px solid #b8a1e3;box-shadow:0 2px 6px rgba(122,91,184,.25)}
 .tab.add{background:rgba(255,255,255,.38)}
@@ -160,7 +160,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a98ae0;border-color:#
 </head>
 <body>
 <header>
-  <div class="top"><h1><img class="logo" src="logo.png" alt="">PranaCare</h1><button class="iconbtn" data-act="menu" aria-label="Menu">⋮</button></div>
+  <div class="top"><h1><img class="logo" src="gold-192.png" alt="">PranaCare</h1><button class="iconbtn" data-act="menu" aria-label="Menu">⋮</button></div>
   <div id="tabs"></div>
 </header>
 <main id="app"></main>
@@ -246,9 +246,16 @@ function vSummary(){
     return{c,amt,done};
   }).filter(x=>x.amt>0||x.done>0);
   let all=0,ad=0,ap=0,au=0;
-  const rows=S.clients.map(c=>{const s=stats(c);all+=s.received;ad+=s.done;ap+=s.paid;au+=s.pending;
-    return `<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(s.received)}</span></div>
-    <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · Done ${s.done} · Paid ${s.paid} · Unpaid ${s.pending}</div></button>`}).join('');
+  const [my,mm]=m.split('-').map(Number);
+  const mLabel=(my&&mm)?new Date(my,mm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):m;
+  const mrows=S.clients.map(c=>{
+    const ss=allS(c).filter(x=>(x.date||'').startsWith(m)), ps=allP(c).filter(x=>(x.date||'').startsWith(m));
+    if(!ss.length&&!ps.length)return null;
+    const t=tally(ss,ps);all+=t.received;ad+=t.done;ap+=t.paid;au+=t.pending;
+    return{c,t};
+  }).filter(Boolean).sort((a,b)=>(a.c.name||'').localeCompare(b.c.name||''));
+  const rows=mrows.map(({c,t})=>`<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(t.received)}</span></div>
+    <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · Done ${t.done} · Paid ${t.paid} · Unpaid ${t.pending}</div></button>`).join('');
   const sOpen=ui.qOpen||!!ui.q;
   const SEARCH_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
   return `${sOpen?`<div class="card sbox"><div class="cm"><input type="search" id="q" placeholder="Search by name or health concern…" value="${esc(ui.q)}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" class="xbtn" data-act="toggleSearch" aria-label="Close search">✕</button></div><div id="qres">${searchHtml(ui.q)}</div></div>`
@@ -260,9 +267,10 @@ function vSummary(){
     <div class="hint">${np} payment(s) received · ${ns} healing(s) done in this month</div>
     ${per.length?per.map(x=>`<div class="line"><span>${esc(x.c.name||'Unnamed')}</span><span>${money(x.amt)} <span class="hint">· ${x.done} done</span></span></div>`).join(''):'<div class="hint">No entries for this month.</div>'}
   </div>
-  <div class="card"><h2>👥 All clients</h2>
-    ${S.clients.length?rows+`<div class="line" style="font-weight:700"><span>Total</span><span>${money(all)}</span></div><div class="hint">Done ${ad} · Paid ${ap} · Unpaid ${au}</div>`
-    :'<div class="empty">No clients yet.<br>Tap <b>+ Client</b> above to add your first client.</div>'}
+  <div class="card"><h2>👥 All clients · ${esc(mLabel)}</h2>
+    ${!S.clients.length?'<div class="empty">No clients yet.<br>Tap <b>+ Client</b> above to add your first client.</div>'
+      :mrows.length?rows+`<div class="line" style="font-weight:700"><span>Total</span><span>${money(all)}</span></div><div class="hint">Done ${ad} · Paid ${ap} · Unpaid ${au}</div>`
+      :`<div class="empty">No records for ${esc(mLabel)}.</div>`}
   </div>`;
 }
 
@@ -659,7 +667,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 23</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 24</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
