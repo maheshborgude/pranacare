@@ -182,7 +182,7 @@ const today=()=>isoOf(new Date());
 const shift=n=>{const d=new Date();d.setDate(d.getDate()+n);return isoOf(d)};
 const fdate=s=>{if(!s)return'—';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})};
 const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');
-const STATUS=['Active','Paused','Complete'], TYPES=['Advanced','Psychotherapy','Both'];
+const STATUS=['Active','Paused','Complete'], TYPES=['Basic','Advanced','Psychotherapy','Basic + Advanced','Basic + Psychotherapy','Advanced + Psychotherapy','Basic + Advanced + Psychotherapy'];
 
 let S=load();
 let thumbUrls=[],dlgUrl=null;
@@ -198,6 +198,7 @@ function migrate(d){
     c.packages.forEach(p=>{if(!p.id)p.id=uid();p.sessions=p.sessions||[];p.payments=p.payments||[];p.planned=p.sessions.length});
     if(!c.packages.length)c.packages.push(newPkg(0));
     c.files=Array.isArray(c.files)?c.files:[];
+    if(c.type==='Both')c.type='Advanced + Psychotherapy';
   });
   return d;
 }
@@ -296,7 +297,7 @@ function vClient(c){
     <div class="cm"><textarea rows="4" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Write or speak anything about the health concern" data-k="c" data-id="${c.id}" data-f="concern">${esc(c.concern)}</textarea>
     ${micBtn('c',c.id,'concern','health concern')}</div>
     ${fld(c,'startDate','Healing start date','date')}
-    <div class="two"><div><label class="f">Status</label><select data-k="c" data-id="${c.id}" data-f="status">${opts(STATUS,c.status)}</select></div>
+    <div class="two" style="grid-template-columns:1fr"><div><label class="f">Status</label><select data-k="c" data-id="${c.id}" data-f="status">${opts(STATUS,c.status)}</select></div>
     <div><label class="f">Healing type</label><select data-k="c" data-id="${c.id}" data-f="type">${opts(TYPES,c.type)}</select></div></div>
     <div class="hd sub"><h3>📎 Attachments · <span class="badge t">${c.files.length}</span></h3><button class="btn sm" data-act="attach">+ Attach file</button></div>
     <div class="hint" style="margin-top:0">Reports and files of this client only. Images, PDF, Word or Excel, 5 MB maximum each. No other file types.</div>
@@ -657,7 +658,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 20</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 21</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
