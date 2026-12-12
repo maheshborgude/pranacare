@@ -283,6 +283,7 @@ function whoHtml(c){
   return `<span class="av lg">${esc(ini(c.name))}</span><div><div class="nm2">${esc(c.name||'Unnamed')}</div>
   <div><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>${c.phone?` <span class="hint">· ${esc(c.phone)}</span>`:''}</div></div>`;
 }
+const typeShort=t=>String(t||'').replace('Basic','BAS').replace('Advanced','ADV').replace('Psychotherapy','PSY');
 function opts(list,v){return list.map(o=>`<option${o===v?' selected':''}>${o}</option>`).join('')}
 function fld(c,f,label,type='text'){
   const inp=`<input type="${type}" data-k="c" data-id="${c.id}" data-f="${f}" value="${esc(c[f])}">`;
@@ -291,7 +292,7 @@ function fld(c,f,label,type='text'){
 
 function vClient(c){
   return `<div class="card"><div class="who" id="who">${whoHtml(c)}</div><div id="stats">${statsHtml(c)}</div></div>
-  <details class="card" id="prof" ${ui.profileOpen?'open':''}><summary>👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span></summary>
+  <details class="card" id="prof" ${ui.profileOpen?'open':''}><summary>👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${typeShort(c.type)}</span></summary>
     ${fld(c,'name','Name')}${fld(c,'phone','Phone','tel')}${fld(c,'ageGender','Age / Gender')}${fld(c,'city','Address / City')}
     <label class="f">Health concern</label>
     <div class="cm"><textarea rows="4" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Write or speak anything about the health concern" data-k="c" data-id="${c.id}" data-f="concern">${esc(c.concern)}</textarea>
@@ -540,7 +541,7 @@ $('#app').addEventListener('change',e=>{
     o.planned=o.sessions.length;
     ui.pkOpen[o.id]=true;save();render();if(msg)toast(msg);return}
   save();
-  if(k==='c'){renderTabs();if(['status','type'].includes(el.dataset.f)){const sm=$('#prof summary');if(sm)sm.innerHTML=`👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>`}}
+  if(k==='c'){renderTabs();if(['status','type'].includes(el.dataset.f)){const sm=$('#prof summary');if(sm)sm.innerHTML=`👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${typeShort(c.type)}</span>`}}
   refreshStats();
 });
 $('#app').addEventListener('input',e=>{
@@ -658,7 +659,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 21</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 22</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
