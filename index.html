@@ -303,8 +303,8 @@ function vClient(c){
     ${c.files.length?c.files.map(fileRow).join(''):'<div class="empty" style="margin-top:8px">No files attached.</div>'}
     <div class="btns"><button class="btn red sm" data-act="delClient">Delete this client</button></div>
   </details>
-  <details class="card" id="sum" ${ui.sumOpen?'open':''}><summary>📝 Summary</summary>
-    <div class="cm" style="margin-top:8px"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Short summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
+  <details class="card" id="sum" ${ui.sumOpen?'open':''}><summary>📝 Healing Summary</summary>
+    <div class="cm" style="margin-top:8px"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Healing summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
     ${micBtn('c',c.id,'summary','summary')}</div>
   </details>
   <div class="card"><div class="hd"><h2>📦 Sets</h2><button class="btn sm" data-act="addPackage">+ New set</button></div>
@@ -417,7 +417,7 @@ function searchClients(query){
     const cand=[{s:fieldScore(qt,c.name),why:''}];
     if(digits.length>=4&&String(c.phone||'').replace(/\D/g,'').includes(digits))cand.push({s:.95,why:'📞 Phone: '+esc(c.phone)});
     if(c.concern)cand.push({s:fieldScore(qt,c.concern)*.88,why:'🩺 Health concern: '+snippet(c.concern,qt)});
-    if(c.summary)cand.push({s:fieldScore(qt,c.summary)*.82,why:'📝 Summary: '+snippet(c.summary,qt)});
+    if(c.summary)cand.push({s:fieldScore(qt,c.summary)*.82,why:'📝 Healing Summary: '+snippet(c.summary,qt)});
     if(c.city)cand.push({s:fieldScore(qt,c.city)*.7,why:'📍 '+snippet(c.city,qt)});
     const cm=allS(c).map(x=>x.comment).filter(Boolean).join(' · ');
     if(cm)cand.push({s:fieldScore(qt,cm)*.65,why:'💬 Session comment: '+snippet(cm,qt)});
@@ -657,7 +657,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 18</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 19</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
@@ -669,7 +669,7 @@ function download(name,type,content){
 function exportJson(){download('pranacare-backup-'+today()+'.json','application/json',JSON.stringify(S,null,1));toast('Backup saved')}
 function exportCsv(){
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const rows=[['Client','Phone','Age/Gender','City','Health concern','Summary','Start date','Status','Type','Set','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
+  const rows=[['Client','Phone','Age/Gender','City','Health concern','Healing Summary','Start date','Status','Type','Set','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
   S.clients.forEach(c=>{
     const b=[c.name,c.phone,c.ageGender,c.city,c.concern,c.summary,c.startDate,c.status,c.type];
     c.packages.forEach((pk,i)=>{
