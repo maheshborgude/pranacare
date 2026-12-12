@@ -48,7 +48,8 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--g);flex:none}
 .chks{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}
 .chk{display:flex;align-items:center;gap:8px;font-size:15px}
 .cm{display:flex;gap:6px;align-items:flex-start}
-.mic{flex:none;border:0;background:var(--g2);font-size:20px;border-radius:10px;width:44px;height:44px}
+.mic{flex:none;border:0;background:none;padding:0;width:36px;height:36px;border-radius:50%;margin-top:3px;color:#fff;font-size:16px;line-height:36px;text-align:center}
+.mic img{width:100%;height:100%;display:block;border-radius:50%}
 .sno{font-weight:700;color:var(--g);margin-bottom:4px}
 .rowbtm{display:flex;justify-content:flex-end;margin-top:6px}
 .badge{font-size:12px;padding:2px 8px;border-radius:99px;background:#dcfce7;color:#166534;font-weight:600}
@@ -62,7 +63,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--g);flex:none}
 .cl .s{font-size:13px;color:var(--mu);margin-top:2px}
 .empty{text-align:center;color:var(--mu);padding:30px 10px}
 .cm input,.cm textarea{flex:1;min-width:0}
-.mic.rec{background:#fecaca;animation:p 1s infinite}
+.mic.rec{background:#dc2626;animation:p 1s infinite}
 body{background:#eef5f3}
 header{background:linear-gradient(135deg,#0b5f59,#14a394);box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .top h1{letter-spacing:.3px}
@@ -103,6 +104,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #14a394;border-color:#
 mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 2px}
 .why{font-size:13px;color:var(--mu);margin-top:3px}
 input[type=search]{-webkit-appearance:none;appearance:none}
+.srow{display:flex;justify-content:flex-end;margin:0 0 8px}
+.sbtn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(184,161,227,.7);background:#fff;color:var(--viol);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(122,91,184,.22);padding:0}
+.xbtn{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:#ece4fa;color:var(--viol);font-size:16px;margin-top:3px}
 .hd.sub{margin-top:16px;padding-top:10px;border-top:1px dashed var(--bd)}
 .hd h3{margin:0;font-size:16px;color:var(--g)}
 details.pk>summary{font-size:17px;line-height:1.9}
@@ -149,7 +153,6 @@ input:focus,select:focus,textarea:focus{outline:2px solid #a98ae0;border-color:#
 .grid4 div:nth-child(1){background:#fde6f4}.grid4 div:nth-child(2){background:#ece4fa}
 .grid4 div:nth-child(3){background:#ffe9d8}.grid4 div:nth-child(4){background:#dcf5ee}
 .badge.t{background:#ece4fa;color:#5b3f9e}
-.mic{background:#ece4fa}
 .row{background:#fbf9fe}
 .empty{background:#f5f0fc}
 .line,.cl{border-color:#e6def5}
@@ -183,7 +186,7 @@ const STATUS=['Active','Paused','Complete'], TYPES=['Advanced','Psychotherapy','
 
 let S=load();
 let thumbUrls=[],dlgUrl=null;
-let ui={q:'',attOpen:false,pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
+let ui={q:'',qOpen:false,sumOpen:false,pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
 
 function newSess(){return{id:uid(),date:today(),done:false,paid:false,comment:''}}
 function newPkg(n){const p={id:uid(),planned:n,sessions:[],payments:[]};for(let i=0;i<n;i++)p.sessions.push(newSess());return p}
@@ -245,9 +248,10 @@ function vSummary(){
   const rows=S.clients.map(c=>{const s=stats(c);all+=s.received;ad+=s.done;ap+=s.paid;au+=s.pending;
     return `<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(s.received)}</span></div>
     <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · Done ${s.done} · Paid ${s.paid} · Unpaid ${s.pending}</div></button>`}).join('');
-  return `<div class="card"><h2>🔍 Find a client</h2>
-    <input type="search" id="q" placeholder="Name or health concern…" value="${esc(ui.q)}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
-    <div id="qres">${searchHtml(ui.q)}</div></div>
+  const sOpen=ui.qOpen||!!ui.q;
+  const SEARCH_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
+  return `${sOpen?`<div class="card sbox"><div class="cm"><input type="search" id="q" placeholder="Search by name or health concern…" value="${esc(ui.q)}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" class="xbtn" data-act="toggleSearch" aria-label="Close search">✕</button></div><div id="qres">${searchHtml(ui.q)}</div></div>`
+    :`<div class="srow"><button type="button" class="sbtn" data-act="toggleSearch" aria-label="Search clients">${SEARCH_SVG}</button></div>`}
   <div class="card hero"><h2><svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Monthly income</h2>
     <div class="two"><div><label class="f">Month</label><input type="month" id="month" value="${m}"></div>
     <label class="chk" style="margin-top:28px"><input type="checkbox" id="actonly" ${ui.activeOnly?'checked':''}> Active clients only</label></div>
@@ -294,17 +298,15 @@ function vClient(c){
     ${fld(c,'startDate','Healing start date','date')}
     <div class="two"><div><label class="f">Status</label><select data-k="c" data-id="${c.id}" data-f="status">${opts(STATUS,c.status)}</select></div>
     <div><label class="f">Healing type</label><select data-k="c" data-id="${c.id}" data-f="type">${opts(TYPES,c.type)}</select></div></div>
+    <div class="hd sub"><h3>📎 Attachments · <span class="badge t">${c.files.length}</span></h3><button class="btn sm" data-act="attach">+ Attach file</button></div>
+    <div class="hint" style="margin-top:0">Reports and files of this client only. Images, PDF, Word or Excel, 5 MB maximum each. No other file types.</div>
+    ${c.files.length?c.files.map(fileRow).join(''):'<div class="empty" style="margin-top:8px">No files attached.</div>'}
     <div class="btns"><button class="btn red sm" data-act="delClient">Delete this client</button></div>
   </details>
-  <details class="card" id="att" ${ui.attOpen?'open':''}><summary>📎 Attachments · <span class="badge t">${c.files.length}</span></summary>
-    <div class="hint" style="margin-top:6px">Images, PDF, Word or Excel files. Maximum 5 MB each. No other file types are allowed.</div>
-    <div class="btns"><button class="btn sm" data-act="attach">+ Attach file</button></div>
-    ${c.files.length?c.files.map(fileRow).join(''):'<div class="empty" style="margin-top:8px">No files attached.</div>'}
-  </details>
-  <div class="card"><h2>📝 Summary</h2>
-    <div class="cm"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Short summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
+  <details class="card" id="sum" ${ui.sumOpen?'open':''}><summary>📝 Summary</summary>
+    <div class="cm" style="margin-top:8px"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Short summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
     ${micBtn('c',c.id,'summary','summary')}</div>
-  </div>
+  </details>
   <div class="card"><div class="hd"><h2>📦 Sets</h2><button class="btn sm" data-act="addPackage">+ New set</button></div>
     <div class="hint" style="margin-top:0">Each time the client buys a new bunch of sessions, add a new set. Every set keeps its own sessions and payment.</div></div>
   ${[...c.packages].map((p,i)=>pkHtml(c,p,i,i===c.packages.length-1)).reverse().join('')}`;
@@ -467,7 +469,7 @@ function fileRow(f){
   <div class="facts"><button class="btn sec sm" data-act="openFile" data-id="${f.id}">${f.type==='image'?'View':'Open'}</button><button class="btn red sm" data-act="delFile" data-id="${f.id}">Delete</button></div></div>`;
 }
 function hydrateThumbs(){
-  const c=cur();if(!c||!ui.attOpen)return;
+  const c=cur();if(!c||!ui.profileOpen)return;
   c.files.filter(f=>f.type==='image').forEach(f=>{
     idbGet(f.id).then(rec=>{
       const el=document.querySelector(`[data-thumb="${f.id}"]`);
@@ -487,7 +489,7 @@ async function attachFiles(list){
       c.files.push({id,name:f.name,type:r.cat,size:f.size,date:today()});ok++;
     }catch(e){bad.push('• '+f.name+': Could not save (phone storage may be full).')}
   }
-  if(ok){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}save();ui.attOpen=true;render();toast(ok+' file(s) attached')}
+  if(ok){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}save();ui.profileOpen=true;render();toast(ok+' file(s) attached')}
   if(bad.length)alert('Not attached:\n\n'+bad.join('\n'));
 }
 function saveBlob(name,blob){
@@ -551,14 +553,14 @@ $('#app').addEventListener('input',e=>{
   if(e.target.id==='q'){ui.q=e.target.value;const r=$('#qres');if(r)r.innerHTML=searchHtml(ui.q)}
 });
 $('#app').addEventListener('toggle',e=>{
-  if(e.target.id==='prof')ui.profileOpen=e.target.open;
-  else if(e.target.id==='att'){ui.attOpen=e.target.open;if(e.target.open)hydrateThumbs()}
+  if(e.target.id==='prof'){ui.profileOpen=e.target.open;if(e.target.open)hydrateThumbs()}
+  else if(e.target.id==='sum')ui.sumOpen=e.target.open;
   else if(e.target.dataset&&e.target.dataset.pk)ui.pkOpen[e.target.dataset.pk]=e.target.open;
 },true);
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
-  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.profileOpen=false;render();window.scrollTo(0,0);return}
+  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.profileOpen=false;ui.sumOpen=false;render();window.scrollTo(0,0);return}
   const id=t.dataset.id,c=cur();
   switch(t.dataset.act){
     case'addClient':{
@@ -576,10 +578,11 @@ document.addEventListener('click',e=>{
       if(i>=0&&confirm('Delete Set '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
     case'dict':startDict(t);break;
     case'attach':$('#attFile').click();break;
+    case'toggleSearch':ui.qOpen=!(ui.qOpen||!!ui.q);if(!ui.qOpen)ui.q='';render();if(ui.qOpen){const i=$('#q');if(i)i.focus()}break;
     case'openFile':openFile(id,false);break;
     case'dlFile':openFile(id,true);break;
     case'delFile':if(c){const f=c.files.find(x=>x.id===id);
-      if(f&&confirm('Delete the file "'+f.name+'"? This cannot be undone.')){idbDel(id).catch(()=>{});c.files=c.files.filter(x=>x.id!==id);save();ui.attOpen=true;render()}}break;
+      if(f&&confirm('Delete the file "'+f.name+'"? This cannot be undone.')){idbDel(id).catch(()=>{});c.files=c.files.filter(x=>x.id!==id);save();ui.profileOpen=true;render()}}break;
     case'update':{toast('Checking for update…');
       (navigator.serviceWorker?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(),700));break}
     case'addPayment':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.payments.push({id:uid(),date:today(),amount:0,sessions:0,note:''});ui.pkOpen[pk.id]=true;save();render()}}break;
@@ -602,13 +605,13 @@ function toNum(t,fallback){
   const m=s.match(/\d+(?:\.\d+)?/);
   return m?m[0]:fallback;
 }
-function micBtn(k,id,f,label){return `<button type="button" class="mic" data-act="dict" data-k="${k}" data-id="${id}" data-f="${f}" aria-label="Speak ${label}">🎤</button>`}
+function micBtn(k,id,f,label){return `<button type="button" class="mic" data-act="dict" data-k="${k}" data-id="${id}" data-f="${f}" aria-label="Speak ${label}"><img src="mic.png" alt=""></button>`}
 let dict=null;
 function stopDict(){
   if(!dict)return;
   const d=dict;dict=null;d.stop=true;
   try{d.rec.stop()}catch(e){}
-  d.btn.classList.remove('rec');d.btn.textContent='🎤';
+  d.btn.classList.remove('rec');d.btn.innerHTML=d.html;
   d.el.dispatchEvent(new Event('change',{bubbles:true}));
 }
 function startDict(btn){
@@ -620,7 +623,7 @@ function startDict(btn){
   const el=document.querySelector(`input[data-k="${btn.dataset.k}"][data-id="${btn.dataset.id}"][data-f="${btn.dataset.f}"],textarea[data-k="${btn.dataset.k}"][data-id="${btn.dataset.id}"][data-f="${btn.dataset.f}"]`);
   if(!el)return;
   const numeric=el.type==='number';
-  const d={btn,el,stop:false,rec:null};dict=d;
+  const d={btn,el,stop:false,rec:null,html:btn.innerHTML};dict=d;
   btn.classList.add('rec');btn.textContent='⏹';
   toast('Listening… tap ⏹ when finished');
   const run=()=>{
@@ -654,7 +657,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 17</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 18</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
