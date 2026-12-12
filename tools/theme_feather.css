@@ -1,0 +1,33 @@
+/* ===== Feather pastel theme (pink / lavender / mint / peach) ===== */
+:root{--g:#7a5bb8;--g2:#ece4fa;--bg:#f7f3fd;--tx:#2b2347;--mu:#6e648f;--bd:#e2d9f2;--ink:#2b2347;--viol:#6a47ad}
+html{background:#f8f5fd}
+body{background:transparent;color:var(--tx)}
+body::before{content:"";position:fixed;inset:0;background:url(bg.jpg) center/cover;opacity:.38;z-index:-1}
+header{background:url(header.jpg) center/cover;color:var(--ink);box-shadow:0 2px 10px rgba(122,91,184,.22);border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#f3b9dd,#b8a1e3,#9fe0d0) 1}
+.iconbtn{color:var(--ink)}
+.logo{border:2px solid #fff;box-shadow:0 1px 5px rgba(122,91,184,.35)}
+.tab{background:rgba(255,255,255,.58);color:var(--ink);border:1px solid rgba(122,91,184,.22)}
+.tab.on{background:#fff;color:var(--viol);border:1.5px solid #b8a1e3;box-shadow:0 2px 6px rgba(122,91,184,.25)}
+.tab.add{background:rgba(255,255,255,.38)}
+.card{background:rgba(255,255,255,.95);border:1px solid rgba(184,161,227,.5);box-shadow:0 2px 14px rgba(122,91,184,.12)}
+.card h2,details>summary,.cap,.sno,.hd h3,dialog h3{color:var(--viol)}
+.hd:not(.sub){border-bottom:1px solid rgba(184,161,227,.5);padding-bottom:6px}
+.btn{background:linear-gradient(135deg,#a98ae0,#7a5bb8);color:#fff;border:0;box-shadow:0 2px 6px rgba(122,91,184,.32)}
+.btn.sec{background:#ece4fa;color:var(--viol);box-shadow:none}
+.btn.red{background:#fee2e2;color:#b91c1c;box-shadow:none}
+input,select,textarea{background:#fbf9fe;border-color:#ddd2f1}
+input:focus,select:focus,textarea:focus{outline:2px solid #a98ae0;border-color:#a98ae0;background:#fff}
+.hero{background:url(header.jpg) center/cover;color:var(--ink);border:1.5px solid rgba(184,161,227,.7)}
+.hero h2,.hero .big{color:var(--ink)}
+.hero .f,.hero .hint{color:#4a4170}
+.hero .line{border-color:rgba(43,35,71,.18)}
+.hero input[type=month]{background:#fff}
+.av{background:linear-gradient(135deg,#f7c6e6,#c9b6f2);color:#4f357f;border:2px solid #fff;box-shadow:0 0 0 1.5px #b8a1e3}
+.grid4 div{border:1px solid rgba(184,161,227,.45)}
+.grid4 div:nth-child(1){background:#fde6f4}.grid4 div:nth-child(2){background:#ece4fa}
+.grid4 div:nth-child(3){background:#ffe9d8}.grid4 div:nth-child(4){background:#dcf5ee}
+.badge.t{background:#ece4fa;color:#5b3f9e}
+.mic{background:#ece4fa}
+.row{background:#fbf9fe}
+.empty{background:#f5f0fc}
+.line,.cl{border-color:#e6def5}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0f766e">
+<meta name="theme-color" content="#c8b6ee">
 <link rel="manifest" href="manifest.webmanifest?v=12">
 <link rel="icon" href="gold-192.png">
 <link rel="apple-touch-icon" href="gold-192.png">
@@ -112,6 +112,39 @@ dialog h3{margin:0 0 6px;color:var(--g)}
 #toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90%;text-align:center}
 #toast.on{opacity:.95}
 .listening{animation:p 1s infinite}@keyframes p{50%{opacity:.4}}
+/* ===== Feather pastel theme (pink / lavender / mint / peach) ===== */
+:root{--g:#7a5bb8;--g2:#ece4fa;--bg:#f7f3fd;--tx:#2b2347;--mu:#6e648f;--bd:#e2d9f2;--ink:#2b2347;--viol:#6a47ad}
+html{background:#f8f5fd}
+body{background:transparent;color:var(--tx)}
+body::before{content:"";position:fixed;inset:0;background:url(bg.jpg) center/cover;opacity:.38;z-index:-1}
+header{background:url(header.jpg) center/cover;color:var(--ink);box-shadow:0 2px 10px rgba(122,91,184,.22);border-bottom:3px solid transparent;border-image:linear-gradient(90deg,#f3b9dd,#b8a1e3,#9fe0d0) 1}
+.iconbtn{color:var(--ink)}
+.logo{border:2px solid #fff;box-shadow:0 1px 5px rgba(122,91,184,.35)}
+.tab{background:rgba(255,255,255,.58);color:var(--ink);border:1px solid rgba(122,91,184,.22)}
+.tab.on{background:#fff;color:var(--viol);border:1.5px solid #b8a1e3;box-shadow:0 2px 6px rgba(122,91,184,.25)}
+.tab.add{background:rgba(255,255,255,.38)}
+.card{background:rgba(255,255,255,.95);border:1px solid rgba(184,161,227,.5);box-shadow:0 2px 14px rgba(122,91,184,.12)}
+.card h2,details>summary,.cap,.sno,.hd h3,dialog h3{color:var(--viol)}
+.hd:not(.sub){border-bottom:1px solid rgba(184,161,227,.5);padding-bottom:6px}
+.btn{background:linear-gradient(135deg,#a98ae0,#7a5bb8);color:#fff;border:0;box-shadow:0 2px 6px rgba(122,91,184,.32)}
+.btn.sec{background:#ece4fa;color:var(--viol);box-shadow:none}
+.btn.red{background:#fee2e2;color:#b91c1c;box-shadow:none}
+input,select,textarea{background:#fbf9fe;border-color:#ddd2f1}
+input:focus,select:focus,textarea:focus{outline:2px solid #a98ae0;border-color:#a98ae0;background:#fff}
+.hero{background:url(header.jpg) center/cover;color:var(--ink);border:1.5px solid rgba(184,161,227,.7)}
+.hero h2,.hero .big{color:var(--ink)}
+.hero .f,.hero .hint{color:#4a4170}
+.hero .line{border-color:rgba(43,35,71,.18)}
+.hero input[type=month]{background:#fff}
+.av{background:linear-gradient(135deg,#f7c6e6,#c9b6f2);color:#4f357f;border:2px solid #fff;box-shadow:0 0 0 1.5px #b8a1e3}
+.grid4 div{border:1px solid rgba(184,161,227,.45)}
+.grid4 div:nth-child(1){background:#fde6f4}.grid4 div:nth-child(2){background:#ece4fa}
+.grid4 div:nth-child(3){background:#ffe9d8}.grid4 div:nth-child(4){background:#dcf5ee}
+.badge.t{background:#ece4fa;color:#5b3f9e}
+.mic{background:#ece4fa}
+.row{background:#fbf9fe}
+.empty{background:#f5f0fc}
+.line,.cl{border-color:#e6def5}
 </style>
 </head>
 <body>
@@ -221,10 +254,10 @@ function curPkg(c){
 }
 function statsHtml(c){
   const cp=curPkg(c),s=pkgStats(cp.p),all=stats(c);
-  return `<div class="cap">📦 Package ${cp.i+1} · ${cp.ongoing?'ongoing':'completed'}</div>`+
+  return `<div class="cap">📦 Set ${cp.i+1} · ${cp.ongoing?'ongoing':'completed'}</div>`+
     `<div class="grid4"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.paid}</b><span>Paid</span></div><div><b>${s.pending}</b><span>Unpaid</span></div><div><b>${money(s.received)}</b><span>Received</span></div></div>`+
     `<div class="hint">Healing: ${s.done} of ${s.count} sessions done`+(s.covered?` · payment covers ${s.covered}`:'')+`</div>`+
-    (c.packages.length>1?`<div class="hint">All ${c.packages.length} packages together: ${all.done} done · ${money(all.received)} received</div>`:'');
+    (c.packages.length>1?`<div class="hint">All ${c.packages.length} sets together: ${all.done} done · ${money(all.received)} received</div>`:'');
 }
 const ini=n=>((n||'?').trim()[0]||'?').toUpperCase();
 function whoHtml(c){
@@ -253,22 +286,22 @@ function vClient(c){
     <div class="cm"><textarea rows="3" autocomplete="off" autocapitalize="sentences" spellcheck="true" placeholder="Short summary of this client — type or speak" data-k="c" data-id="${c.id}" data-f="summary">${esc(c.summary)}</textarea>
     ${micBtn('c',c.id,'summary','summary')}</div>
   </div>
-  <div class="card"><div class="hd"><h2>📦 Packages</h2><button class="btn sm" data-act="addPackage">+ New package</button></div>
-    <div class="hint" style="margin-top:0">Each time the client buys a new set of sessions, add a new package. Every package keeps its own sessions and payment.</div></div>
+  <div class="card"><div class="hd"><h2>📦 Sets</h2><button class="btn sm" data-act="addPackage">+ New set</button></div>
+    <div class="hint" style="margin-top:0">Each time the client buys a new bunch of sessions, add a new set. Every set keeps its own sessions and payment.</div></div>
   ${[...c.packages].map((p,i)=>pkHtml(c,p,i,i===c.packages.length-1)).reverse().join('')}`;
 }
 
 function pkSummary(p,idx){
   const t=pkgStats(p);
   const full=t.count>0&&t.done===t.count;
-  return `📦 Package ${idx+1} <span class="badge ${full?'':'Paused'}">${t.done} of ${t.count} done</span> <span class="badge t">${money(t.received)}</span>`;
+  return `📦 Set ${idx+1} <span class="badge ${full?'':'Paused'}">${t.done} of ${t.count} done</span> <span class="badge t">${money(t.received)}</span>`;
 }
 function pkHtml(c,p,idx,isLast){
   const ss=p.sessions.map((s,i)=>({s,i})).sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||'')||a.i-b.i).map((x,n)=>({...x.s,n:n+1}));
   const pays=[...p.payments].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const open=ui.pkOpen[p.id]!==undefined?ui.pkOpen[p.id]:isLast;
   return `<details class="card pk" data-pk="${p.id}" ${open?'open':''}><summary>${pkSummary(p,idx)}</summary>
-    <label class="f">Number of sessions in this package</label>
+    <label class="f">Number of sessions in this set</label>
     <input type="number" inputmode="numeric" min="0" max="100" placeholder="0" data-k="k" data-id="${p.id}" data-f="planned" value="${p.planned||''}">
     <div class="hint">Typing a number creates that many separate session records.</div>
     <div class="hd sub"><h3>💰 Payment received</h3><button class="btn sm" data-act="addPayment" data-id="${p.id}">+ Payment</button></div>
@@ -287,7 +320,7 @@ function pkHtml(c,p,idx,isLast){
       <div class="cm"><textarea rows="2" placeholder="Comment / feedback" data-k="s" data-id="${x.id}" data-f="comment">${esc(x.comment)}</textarea>
       ${micBtn('s',x.id,'comment','comment')}</div>
       <div class="rowbtm"><button class="btn red sm" data-act="delSession" data-id="${x.id}">Delete</button></div></div>`).join(''):'<div class="empty">No sessions yet.</div>'}
-    <div class="btns"><button class="btn red sm" data-act="delPackage" data-id="${p.id}">Delete this package</button></div>
+    <div class="btns"><button class="btn red sm" data-act="delPackage" data-id="${p.id}">Delete this set</button></div>
   </details>`;
 }
 
@@ -328,7 +361,7 @@ $('#app').addEventListener('change',e=>{
         if(!s.done&&!s.paid&&!(s.comment||'').trim()){o.sessions=o.sessions.filter(y=>y!==s);removed++}
       }
       if(removed<extra)msg='Removed '+removed+' empty session(s). The others have entries, so delete them with their own Delete button.';
-      else msg='Package now has '+want+' sessions';
+      else msg='Set now has '+want+' sessions';
     }else{
       while(o.sessions.length<want)o.sessions.push(newSess());
     }
@@ -363,11 +396,11 @@ document.addEventListener('click',e=>{
       if(c&&confirm('Delete '+(c.name||'this client')+' and ALL their records? This cannot be undone.')){S.clients=S.clients.filter(x=>x!==c);save();ui.tab='summary';render()}break;
     case'addSession':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.sessions.push(newSess());pk.planned=Math.max(pk.planned||0,pk.sessions.length);ui.pkOpen[pk.id]=true;save();render()}}break;
     case'addPackage':if(c){
-      const v=prompt('How many sessions in this new package?','5');if(v===null)break;
+      const v=prompt('How many sessions in this new set?','5');if(v===null)break;
       const n=parseInt(v,10);if(!(n>=0)){toast('Enter a number');break}
-      const pk=newPkg(Math.min(n,100));c.packages.push(pk);ui.pkOpen[pk.id]=true;save();render();toast('Package '+c.packages.length+' added');break}
+      const pk=newPkg(Math.min(n,100));c.packages.push(pk);ui.pkOpen[pk.id]=true;save();render();toast('Set '+c.packages.length+' added');break}
     case'delPackage':if(c){const i=c.packages.findIndex(x=>x.id===id);
-      if(i>=0&&confirm('Delete Package '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
+      if(i>=0&&confirm('Delete Set '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
     case'dict':startDict(t);break;
     case'update':{toast('Checking for update…');
       (navigator.serviceWorker?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(),700));break}
@@ -443,7 +476,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 15</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 16</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
@@ -455,11 +488,11 @@ function download(name,type,content){
 function exportJson(){download('pranacare-backup-'+today()+'.json','application/json',JSON.stringify(S,null,1));toast('Backup saved')}
 function exportCsv(){
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const rows=[['Client','Phone','Age/Gender','City','Health concern','Summary','Start date','Status','Type','Package','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
+  const rows=[['Client','Phone','Age/Gender','City','Health concern','Summary','Start date','Status','Type','Set','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
   S.clients.forEach(c=>{
     const b=[c.name,c.phone,c.ageGender,c.city,c.concern,c.summary,c.startDate,c.status,c.type];
     c.packages.forEach((pk,i)=>{
-      const pn='Package '+(i+1);
+      const pn='Set '+(i+1);
       pk.sessions.forEach(s=>rows.push([...b,pn,'Session',s.date,s.done?'Yes':'No',s.paid?'Yes':'No',s.comment,'','','']));
       pk.payments.forEach(y=>rows.push([...b,pn,'Payment',y.date,'','','',y.amount,y.sessions,y.note]));
       if(!pk.sessions.length&&!pk.payments.length)rows.push([...b,pn,'','','','','','','','']);
