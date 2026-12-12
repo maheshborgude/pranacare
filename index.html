@@ -128,6 +128,7 @@ dialog{max-height:88vh;overflow:auto}
 .grid4 .amt{display:block;font-size:12px;font-weight:700;color:#b45309;margin-top:1px}
 .who .eyebtn{margin-left:auto}
 input.masked{letter-spacing:2px;color:var(--mu);background:#f5f0fc}
+.cloudbox{background:#f5f0fc;border:1px solid #e2d9f2;border-radius:12px;padding:10px;margin:6px 0 12px}
 .hhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .hhead h2{margin:0}
 .eyebtn{flex:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(43,35,71,.25);background:rgba(255,255,255,.75);color:#2b2347;display:flex;align-items:center;justify-content:center;padding:0}
@@ -253,7 +254,8 @@ function migrate(d){
   return d;
 }
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.clients))return migrate(d)}catch(e){}return{clients:[]}}
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function persist(){localStorage.setItem(KEY,JSON.stringify(S))}
+function save(){scanDirty();persist()}
 const cur=()=>S.clients.find(c=>c.id===ui.tab);
 
 const allS=c=>c.packages.flatMap(p=>p.sessions), allP=c=>c.packages.flatMap(p=>p.payments);
@@ -724,6 +726,9 @@ document.addEventListener('click',e=>{
       if(i>=0&&confirm('Delete Set '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
     case'dict':startDict(t);break;
     case'clients':openPicker();break;
+    case'cloudIn':cloudSignIn();break;
+    case'cloudOut':cloudSignOut();break;
+    case'cloudDel':cloudDeleteAll();break;
     case'toggleAmt':ui.showAmt=!ui.showAmt;render();break;
     case'pfilter':ui.pf=t.dataset.v;$('#pchips').innerHTML=pickerChips();$('#plist').innerHTML=pickerList();break;
     case'attach':$('#attFile').click();break;
@@ -792,6 +797,197 @@ function startDict(btn){
   try{run()}catch(e){stopDict();toast('Could not start voice')}
 }
 
+/* ---------- optional cloud backup and sync (Firebase) ---------- */
+const FB_CONFIG={apiKey:"AIzaSyAyy0KgK1E7R9nC6qz8AdNRyZ6iXOFfkPE",authDomain:"pranacare-5de50.firebaseapp.com",projectId:"pranacare-5de50",storageBucket:"pranacare-5de50.firebasestorage.app",messagingSenderId:"715755696044",appId:"1:715755696044:web:54b8c3d370f8d95b609409"};
+const FB_CDN='https://www.gstatic.com/firebasejs/10.12.2/';
+const FB_KEY_OK=/^AIza[0-9A-Za-z_-]{35}$/.test(FB_CONFIG.apiKey);
+const cstr=c=>JSON.stringify(c,(k,v)=>(k==='files'||k==='u'||k==='cs')?undefined:v);
+const cloudDoc=c=>JSON.parse(JSON.stringify(c,(k,v)=>(k==='files'||k==='cs')?undefined:v));
+const lastStr=new Map();S.clients.forEach(c=>lastStr.set(c.id,cstr(c)));
+let lastCur=S.currency,settingsDirty=false,pendingRender=false;
+const dirty=new Set(),delDirty=new Set();
+const cloud={fb:null,app:null,auth:null,db:null,user:null,unsubs:[],status:'off',last:null,first:true,timer:null,pushing:false,err:''};
+
+function scanDirty(){
+  const seen=new Set();
+  S.clients.forEach(c=>{
+    seen.add(c.id);
+    const str=cstr(c);
+    if(lastStr.get(c.id)!==str){lastStr.set(c.id,str);c.u=Date.now();dirty.add(c.id)}
+  });
+  [...lastStr.keys()].forEach(id=>{if(!seen.has(id)){lastStr.delete(id);dirty.delete(id);delDirty.add(id)}});
+  if(S.currency!==lastCur){lastCur=S.currency;S.currencyU=Date.now();settingsDirty=true}
+  if(cloud.user&&(dirty.size||delDirty.size||settingsDirty))schedulePush();
+}
+const editing=()=>{const a=document.activeElement;return!!a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&$('#app').contains(a)};
+function softRender(){if(editing())pendingRender=true;else render()}
+document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{if(pendingRender&&!editing()){pendingRender=false;render()}},350)});
+
+const STATUS_TXT={off:'',connecting:'Connecting…',synced:'✔ Synced',pending:'Saving changes…',offline:'Offline. Changes will sync when you are back online.',denied:'Sync is blocked. The database security rules have not been published yet.',error:'Sync problem. Will retry.'};
+function cloudStatusHtml(){
+  let t=STATUS_TXT[cloud.status]||'';
+  if(cloud.status==='synced'&&cloud.last)t+=' · '+cloud.last.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  return esc(t)+'<br>Attached files stay on this phone.';
+}
+function setStatus(st){cloud.status=st;if(st==='synced')cloud.last=new Date();const el=$('#cstatus');if(el)el.innerHTML=cloudStatusHtml()}
+function cloudMenuHtml(){
+  if(!cloud.user)return `<div class="cloudbox"><div style="font-weight:600;margin-bottom:2px">☁ Back up and sync (optional)</div>
+  <div class="hint" style="margin:0 0 8px">Sign in to keep your records safe online and use them on other phones. Without signing in, records stay only on this phone.</div>
+  <button class="btn" data-act="cloudIn">Sign in with Google</button></div>`;
+  return `<div class="cloudbox"><div style="font-weight:600">☁ ${esc(cloud.user.email||'Signed in')}</div>
+  <div class="hint" id="cstatus" style="margin:2px 0 8px">${cloudStatusHtml()}</div>
+  <div class="btns" style="margin-top:0"><button class="btn sec sm" data-act="cloudOut">Sign out</button><button class="btn red sm" data-act="cloudDel">Delete cloud account</button></div></div>`;
+}
+function handleCloudErr(e){
+  const code=(e&&e.code)||'';cloud.err=code||String(e&&e.message||e);
+  setStatus(code==='permission-denied'?'denied':(code==='unavailable'||code==='auth/network-request-failed'?'offline':'error'));
+  if(code==='permission-denied')toast('Sync blocked: publish the Firestore security rules');
+}
+function loadFirebase(){
+  if(window.__FB_MOCK)return Promise.resolve(window.__FB_MOCK);
+  return Promise.all([import(FB_CDN+'firebase-app.js'),import(FB_CDN+'firebase-auth.js'),import(FB_CDN+'firebase-firestore.js')]).then(m=>Object.assign({},...m));
+}
+async function cloudStart(interactive){
+  if(!FB_KEY_OK&&!window.__FB_MOCK){if(interactive)alert('Cloud sign-in is not ready yet: the Firebase API key in the app looks incomplete. Ask the developer to add the full key.');return false}
+  try{
+    setStatus('connecting');
+    cloud.fb=cloud.fb||await loadFirebase();
+    const fb=cloud.fb;
+    if(!cloud.app){
+      cloud.app=fb.initializeApp(FB_CONFIG);
+      cloud.auth=fb.getAuth(cloud.app);
+      try{cloud.db=fb.initializeFirestore(cloud.app,{localCache:fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})})}
+      catch(e){cloud.db=fb.initializeFirestore(cloud.app,{})}
+      fb.onAuthStateChanged(cloud.auth,onAuth);
+      try{fb.getRedirectResult(cloud.auth).catch(()=>{})}catch(e){}
+    }
+    return true;
+  }catch(e){setStatus('offline');if(interactive)toast('Could not reach the sign-in service. Check your internet.');return false}
+}
+function onAuth(user){
+  cloud.unsubs.forEach(u=>{try{u&&u()}catch(e){}});cloud.unsubs=[];
+  cloud.user=user||null;cloud.first=true;
+  if(!user){setStatus('off');localStorage.removeItem('pranacare.cloud');return}
+  localStorage.setItem('pranacare.cloud','1');
+  setStatus('connecting');
+  const fb=cloud.fb,uid=user.uid;
+  cloud.unsubs.push(fb.onSnapshot(fb.collection(cloud.db,'users',uid,'clients'),onClientsSnap,handleCloudErr));
+  cloud.unsubs.push(fb.onSnapshot(fb.doc(cloud.db,'users',uid,'meta','settings'),snap=>{
+    if(snap.metadata&&snap.metadata.hasPendingWrites)return;
+    if(!snap.exists()){settingsDirty=true;schedulePush();return}
+    const d=snap.data();
+    if((d.u||0)>(S.currencyU||0)){S.currency=d.currency;S.currencyU=d.u;lastCur=S.currency;persist();softRender()}
+    else if((d.u||0)<(S.currencyU||0)){settingsDirty=true;schedulePush()}
+  },handleCloudErr));
+  if(dlg.open&&$('#dlg h3')&&$('#dlg h3').textContent==='Menu')openMenu();
+}
+function adopt(d,id,old){
+  const obj=JSON.parse(JSON.stringify(d));obj.id=id;obj.files=old?(old.files||[]):[];obj.cs=true;
+  const wrap={clients:[obj]};migrate(wrap);
+  const nc=wrap.clients[0];
+  if(old)S.clients[S.clients.indexOf(old)]=nc;else S.clients.push(nc);
+  lastStr.set(id,cstr(nc));
+}
+function onClientsSnap(snap){
+  let changed=false;
+  const fromCache=!!(snap.metadata&&snap.metadata.fromCache);
+  snap.docChanges().forEach(ch=>{
+    const id=ch.doc.id,pend=!!(ch.doc.metadata&&ch.doc.metadata.hasPendingWrites);
+    if(ch.type==='removed'){
+      const c=S.clients.find(x=>x.id===id);
+      if(c&&c.cs&&!dirty.has(id)&&!fromCache&&!pend){S.clients=S.clients.filter(x=>x!==c);lastStr.delete(id);changed=true}
+      return;
+    }
+    if(pend)return;
+    const d=ch.doc.data(),c=S.clients.find(x=>x.id===id);
+    if(!c){adopt(d,id,null);changed=true}
+    else if((d.u||0)>(c.u||0)){adopt(d,id,c);changed=true}
+    else if((d.u||0)<(c.u||0))dirty.add(id);
+    else c.cs=true;
+  });
+  if(cloud.first&&!fromCache){
+    cloud.first=false;
+    const inCloud=new Set(snap.docs.map(x=>x.id));
+    S.clients.slice().forEach(c=>{
+      if(inCloud.has(c.id))return;
+      if(c.cs){S.clients=S.clients.filter(x=>x!==c);lastStr.delete(c.id);changed=true}
+      else dirty.add(c.id);
+    });
+    toast('Synced with your account');
+  }
+  if(changed){persist();softRender()}
+  if(dirty.size||delDirty.size||settingsDirty)schedulePush();else setStatus(fromCache?'offline':'synced');
+}
+function schedulePush(){clearTimeout(cloud.timer);cloud.timer=setTimeout(pushPending,1200);if(cloud.status!=='denied')setStatus('pending')}
+async function pushPending(){
+  if(!cloud.user||!cloud.fb||cloud.pushing)return;
+  cloud.pushing=true;
+  const fb=cloud.fb,uid=cloud.user.uid;
+  let cur=null;
+  try{
+    for(const id of [...dirty]){
+      cur=id;dirty.delete(id);
+      const c=S.clients.find(x=>x.id===id);
+      if(!c)continue;
+      if(!c.u)c.u=Date.now();
+      await fb.setDoc(fb.doc(cloud.db,'users',uid,'clients',id),cloudDoc(c));
+      c.cs=true;
+    }
+    for(const id of [...delDirty]){cur=null;delDirty.delete(id);await fb.deleteDoc(fb.doc(cloud.db,'users',uid,'clients',id))}
+    if(settingsDirty){settingsDirty=false;await fb.setDoc(fb.doc(cloud.db,'users',uid,'meta','settings'),{currency:S.currency||'INR',u:S.currencyU||Date.now()})}
+    persist();
+    if(!dirty.size&&!delDirty.size&&!settingsDirty)setStatus('synced');
+  }catch(e){
+    if(cur)dirty.add(cur);
+    settingsDirty=settingsDirty||false;
+    handleCloudErr(e);
+  }finally{
+    cloud.pushing=false;
+    if(cloud.status!=='denied'&&(dirty.size||delDirty.size||settingsDirty)){clearTimeout(cloud.timer);cloud.timer=setTimeout(pushPending,4000)}
+  }
+}
+async function cloudSignIn(){
+  if(!await cloudStart(true))return;
+  const fb=cloud.fb;
+  try{await fb.signInWithPopup(cloud.auth,new fb.GoogleAuthProvider())}
+  catch(e){
+    const code=e&&e.code;
+    if(code==='auth/popup-blocked'||code==='auth/operation-not-supported-in-this-environment'){
+      try{await fb.signInWithRedirect(cloud.auth,new fb.GoogleAuthProvider())}catch(x){toast('Sign-in failed')}
+    }else if(code!=='auth/popup-closed-by-user'&&code!=='auth/cancelled-popup-request')toast('Sign-in failed: '+(code||e.message));
+    setStatus('off');
+  }
+}
+async function cloudSignOut(){
+  if(!cloud.user)return;
+  if(!confirm('Sign out? Your records stay on this phone and in your online account.'))return;
+  try{await cloud.fb.signOut(cloud.auth)}catch(e){handleCloudErr(e)}
+  if(dlg.open)openMenu();
+}
+async function cloudDeleteAll(){
+  if(!cloud.user)return;
+  if(!confirm('Delete your online account and ALL records stored online? Records on this phone are kept. This cannot be undone.'))return;
+  const fb=cloud.fb,uid=cloud.user.uid;
+  try{
+    cloud.unsubs.forEach(u=>{try{u&&u()}catch(e){}});cloud.unsubs=[];
+    clearTimeout(cloud.timer);dirty.clear();delDirty.clear();settingsDirty=false;
+    const snap=await fb.getDocs(fb.collection(cloud.db,'users',uid,'clients'));
+    const b=fb.writeBatch(cloud.db);
+    snap.docs.forEach(d=>b.delete(d.ref));
+    b.delete(fb.doc(cloud.db,'users',uid,'meta','settings'));
+    await b.commit();
+    try{await fb.deleteUser(cloud.auth.currentUser)}
+    catch(e){
+      if(e&&e.code==='auth/requires-recent-login'){await fb.reauthenticateWithPopup(cloud.auth.currentUser,new fb.GoogleAuthProvider());await fb.deleteUser(cloud.auth.currentUser)}
+      else throw e;
+    }
+    S.clients.forEach(c=>{delete c.cs});persist();
+    localStorage.removeItem('pranacare.cloud');
+    toast('Online account and records deleted');
+    if(dlg.open)openMenu();
+  }catch(e){handleCloudErr(e);toast('Could not delete the online account. Try again.')}
+}
+
 /* ---------- menu / backup ---------- */
 const dlg=$('#dlg');
 function closeDlg(){dlg.close();if(dlgUrl){URL.revokeObjectURL(dlgUrl);dlgUrl=null}}
@@ -825,7 +1021,7 @@ function openCurrencyWelcome(){
   bindCur();dlg.showModal();
 }
 function openMenu(){
-  dlg.innerHTML=`<h3>Menu</h3>
+  dlg.innerHTML=`<h3>Menu</h3>${cloudMenuHtml()}
   <label class="f">Voice language</label>
   <select id="lang"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी (Hindi)</option></select>
   ${curControls()}
@@ -835,7 +1031,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 31</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 32</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   bindCur(()=>toast('Currency: '+curDef().s+' '+curDef().n));
@@ -880,6 +1076,7 @@ if(!S.currency){
   save();
 }
 render();
+if(localStorage.getItem('pranacare.cloud')==='1')cloudStart(false);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script>
