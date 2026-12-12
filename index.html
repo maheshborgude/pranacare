@@ -148,7 +148,7 @@ function migrate(d){
     if(!c.id)c.id=uid();
     if(!Array.isArray(c.packages))c.packages=[{id:uid(),planned:c.planned||0,sessions:c.sessions||[],payments:c.payments||[]}];
     delete c.sessions;delete c.payments;delete c.planned;
-    c.packages.forEach(p=>{if(!p.id)p.id=uid();p.sessions=p.sessions||[];p.payments=p.payments||[];p.planned=p.planned||0});
+    c.packages.forEach(p=>{if(!p.id)p.id=uid();p.sessions=p.sessions||[];p.payments=p.payments||[];p.planned=p.sessions.length});
     if(!c.packages.length)c.packages.push(newPkg(0));
   });
   return d;
@@ -310,9 +310,23 @@ $('#app').addEventListener('change',e=>{
   const f=el.dataset.f;
   o[f]=(k==='s'&&f==='done')?el.value==='Done':el.type==='checkbox'?el.checked:el.type==='number'?(parseFloat(el.value)||0):el.value;
   if(k==='k'&&f==='planned'){
-    const want=Math.min(Math.max(Math.round(o.planned)||0,0),100);o.planned=want;
-    while(o.sessions.length<want)o.sessions.push(newSess());
-    ui.pkOpen[o.id]=true;save();render();return}
+    const want=Math.min(Math.max(Math.round(o.planned)||0,0),100);
+    let msg='';
+    if(want<o.sessions.length){
+      const extra=o.sessions.length-want;let removed=0;
+      const order=o.sessions.map((s,i)=>({s,i})).sort((a,b)=>(b.s.date||'').localeCompare(a.s.date||'')||b.i-a.i);
+      for(const x of order){
+        if(removed>=extra)break;
+        const s=x.s;
+        if(!s.done&&!s.paid&&!(s.comment||'').trim()){o.sessions=o.sessions.filter(y=>y!==s);removed++}
+      }
+      if(removed<extra)msg='Removed '+removed+' empty session(s). The others have entries, so delete them with their own Delete button.';
+      else msg='Package now has '+want+' sessions';
+    }else{
+      while(o.sessions.length<want)o.sessions.push(newSess());
+    }
+    o.planned=o.sessions.length;
+    ui.pkOpen[o.id]=true;save();render();if(msg)toast(msg);return}
   save();
   if(k==='c'){renderTabs();if(['status','type'].includes(el.dataset.f)){const sm=$('#prof summary');if(sm)sm.innerHTML=`👤 Profile ·<span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span>`}}
   refreshStats();
@@ -351,7 +365,7 @@ document.addEventListener('click',e=>{
     case'update':{toast('Checking for update…');
       (navigator.serviceWorker?navigator.serviceWorker.getRegistration():Promise.resolve()).then(r=>r&&r.update()).catch(()=>{}).then(()=>setTimeout(()=>location.reload(),700));break}
     case'addPayment':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.payments.push({id:uid(),date:today(),amount:0,sessions:0,note:''});ui.pkOpen[pk.id]=true;save();render()}}break;
-    case'delSession':if(c&&confirm('Delete this session?')){c.packages.forEach(p=>{p.sessions=p.sessions.filter(x=>x.id!==id)});save();render()}break;
+    case'delSession':if(c&&confirm('Delete this session?')){c.packages.forEach(p=>{const n=p.sessions.length;p.sessions=p.sessions.filter(x=>x.id!==id);if(p.sessions.length!==n)p.planned=p.sessions.length});save();render()}break;
     case'delPayment':if(c&&confirm('Delete this payment?')){c.packages.forEach(p=>{p.payments=p.payments.filter(x=>x.id!==id)});save();render()}break;
     case'menu':openMenu();break;
     case'close':closeDlg();break;
@@ -422,7 +436,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 13</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. · Version 14</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
