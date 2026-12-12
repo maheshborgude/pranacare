@@ -67,7 +67,7 @@ input[type=checkbox]{width:26px;height:26px;accent-color:var(--g);flex:none}
 body{background:#eef5f3}
 header{background:linear-gradient(135deg,#0b5f59,#14a394);box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .top h1{letter-spacing:.3px}
-#tabs{padding-bottom:8px}
+#tabs{padding-bottom:10px;overflow:visible;gap:8px;align-items:center}
 .tab{border-radius:99px;padding:8px 15px;background:rgba(255,255,255,.18)}
 .tab.on{background:#fff;color:var(--g);box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .tab.add{background:rgba(255,255,255,.3)}
@@ -107,6 +107,16 @@ input[type=search]{-webkit-appearance:none;appearance:none}
 .srow{display:flex;justify-content:flex-end;margin:0 0 8px}
 .sbtn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(184,161,227,.7);background:#fff;color:var(--viol);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(122,91,184,.22);padding:0}
 .xbtn{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:#ece4fa;color:var(--viol);font-size:16px;margin-top:3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{border:0;font:inherit;font-size:13px;padding:5px 12px;border-radius:99px;background:#ece4fa;color:#5b3f9e}
+.chip.on{background:var(--g);color:#fff}
+.plist{max-height:46vh;overflow:auto;margin-top:4px}
+.lh{font-size:12px;font-weight:700;color:var(--mu);margin:12px 0 2px;letter-spacing:.5px}
+.pit{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid #efe9fa;padding:9px 2px;font:inherit;color:inherit}
+.pit .pn{flex:1;min-width:0}.pit .pn>span:first-child{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av.sm{width:30px;height:30px;font-size:14px;margin-right:0}
+.dotx{flex:none;width:11px;height:11px;border-radius:50%;background:#22c55e}.dotx.Paused{background:#f59e0b}.dotx.Complete{background:#94a3b8}
+dialog{max-height:88vh;overflow:auto}
 .hd.sub{margin-top:16px;padding-top:10px;border-top:1px dashed var(--bd)}
 .hd h3{margin:0;font-size:16px;color:var(--g)}
 details.pk>summary{font-size:17px;line-height:1.9}
@@ -134,7 +144,10 @@ header{background:url(header.jpg) center/cover;color:var(--ink);box-shadow:0 2px
 .logo{border:0;background:none;border-radius:10px;box-shadow:0 1px 5px rgba(122,91,184,.35)}
 .tab{background:rgba(255,255,255,.58);color:var(--ink);border:1px solid rgba(122,91,184,.22)}
 .tab.on{background:#fff;color:var(--viol);border:1.5px solid #b8a1e3;box-shadow:0 2px 6px rgba(122,91,184,.25)}
-.tab.add{background:rgba(255,255,255,.38)}
+.tab.add{background:rgba(255,255,255,.55);width:36px;height:36px;padding:0;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;font-weight:500}
+.tab.cur{flex:1;min-width:0;display:flex;align-items:center;gap:6px;justify-content:space-between}
+.tab .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left}
+.tab.cur svg{flex:none}
 .card{background:rgba(255,255,255,.95);border:1px solid rgba(184,161,227,.5);box-shadow:0 2px 14px rgba(122,91,184,.12)}
 .card h2,details>summary,.cap,.sno,.hd h3,dialog h3{color:var(--viol)}
 .hd:not(.sub){border-bottom:1px solid rgba(184,161,227,.5);padding-bottom:6px}
@@ -186,7 +199,7 @@ const STATUS=['Active','Paused','Complete'], TYPES=['Basic','Advanced','Psychoth
 
 let S=load();
 let thumbUrls=[],dlgUrl=null;
-let ui={q:'',qOpen:false,sumOpen:false,pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
+let ui={pq:'',pf:'All',q:'',qOpen:false,sumOpen:false,pkOpen:{},tab:'summary',month:today().slice(0,7),activeOnly:true,profileOpen:false,lang:localStorage.getItem(LANGKEY)||'en-IN'};
 
 function newSess(){return{id:uid(),date:today(),done:false,paid:false,comment:''}}
 function newPkg(n){const p={id:uid(),planned:n,sessions:[],payments:[]};for(let i=0;i<n;i++)p.sessions.push(newSess());return p}
@@ -225,15 +238,63 @@ function findObj(c,k,id){
 }
 
 /* ---------- views ---------- */
+const CHEV='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 function renderTabs(){
-  const t=$('#tabs');const sl=t.scrollLeft;
-  t.innerHTML='<button class="tab'+(ui.tab==='summary'?' on':'')+'" data-tab="summary">Summary</button>'+
-    S.clients.map(c=>`<button class="tab${ui.tab===c.id?' on':''}" data-tab="${c.id}"><span class="dot ${c.status}"></span>${esc(c.name||'Unnamed')}</button>`).join('')+
-    '<button class="tab add" data-act="addClient">+ Client</button>';
-  t.scrollLeft=sl;
-  const on=t.querySelector('.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
+  const c=cur();
+  $('#tabs').innerHTML=
+    `<button class="tab${ui.tab==='summary'?' on':''}" data-tab="summary">Summary</button>`+
+    `<button class="tab cur${c?' on':''}" data-act="clients" aria-label="Choose a client"><span class="cn">${c?`<span class="dot ${c.status}"></span>${esc(c.name||'Unnamed')}`:`Clients (${S.clients.length})`}</span>${CHEV}</button>`+
+    `<button class="tab add" data-act="addClient" aria-label="Add client">+</button>`;
 }
 
+/* ---------- client picker (sorted, searchable) ---------- */
+const RKEY='pranacare.recent';
+const getRecent=()=>{try{return(JSON.parse(localStorage.getItem(RKEY))||[]).filter(id=>S.clients.some(c=>c.id===id))}catch(e){return[]}};
+function addRecent(id){try{localStorage.setItem(RKEY,JSON.stringify([id,...getRecent().filter(x=>x!==id)].slice(0,5)))}catch(e){}}
+function pickItem(c,why){
+  return `<button class="pit" data-tab="${c.id}"><span class="av sm">${esc(ini(c.name))}</span><span class="pn"><span>${esc(c.name||'Unnamed')}</span>${why?`<span class="why">${why}</span>`:''}</span><span class="dotx ${c.status}" title="${c.status}" aria-label="${c.status}"></span></button>`;
+}
+function pickerList(){
+  const f=ui.pf,q=ui.pq,ok=c=>f==='All'||c.status===f;
+  if(norm(q)){
+    const res=searchClients(q).filter(r=>ok(r.c));
+    return res.length?res.map(r=>pickItem(r.c,r.why)).join(''):'<div class="empty">No client found.<br>Try another spelling or word.</div>';
+  }
+  const list=S.clients.filter(ok);
+  if(!list.length)return '<div class="empty">No clients here yet.</div>';
+  let h='';
+  if(f==='All'){
+    const rec=getRecent().map(id=>S.clients.find(c=>c.id===id)).filter(Boolean).slice(0,3);
+    if(rec.length)h+='<div class="lh">RECENT</div>'+rec.map(c=>pickItem(c)).join('');
+  }
+  const sorted=[...list].sort((a,b)=>(a.name||'').localeCompare(b.name||'',undefined,{sensitivity:'base'}));
+  let cur='';
+  sorted.forEach(c=>{
+    const L=((c.name||'#').trim()[0]||'#').toUpperCase();
+    if(L!==cur){cur=L;h+=`<div class="lh">${esc(L)}</div>`}
+    h+=pickItem(c);
+  });
+  return h;
+}
+function openPicker(){
+  ui.pq='';ui.pf='All';
+  dlg.innerHTML=`<h3>Clients (${S.clients.length})</h3>
+  <input type="search" id="pq" placeholder="Search by name or health concern…" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
+  <div class="chips" id="pchips">${pickerChips()}</div>
+  <div class="plist" id="plist">${pickerList()}</div>
+  <div class="btns"><button class="btn sec" data-act="close">Close</button></div>`;
+  dlg.showModal();
+}
+const pickerChips=()=>['All','Active','Paused','Complete'].map(v=>`<button type="button" class="chip${ui.pf===v?' on':''}" data-act="pfilter" data-v="${v}">${v}</button>`).join('');
+
+function healSpan(c){
+  const ym=d=>String(d||'').slice(0,7);
+  const ds=[c.startDate,...allS(c).map(x=>x.date),...allP(c).map(x=>x.date)].filter(Boolean).map(ym).sort();
+  if(!ds.length)return null;
+  let last=ds[ds.length-1];
+  if(c.status==='Active'){const nowM=today().slice(0,7);if(nowM>last)last=nowM}
+  return{first:ds[0],last};
+}
 function vSummary(){
   const m=ui.month;
   const pool=S.clients.filter(c=>!ui.activeOnly||c.status==='Active');
@@ -250,12 +311,13 @@ function vSummary(){
   const mLabel=(my&&mm)?new Date(my,mm-1,1).toLocaleDateString('en-GB',{month:'long',year:'numeric'}):m;
   const mrows=S.clients.map(c=>{
     const ss=allS(c).filter(x=>(x.date||'').startsWith(m)), ps=allP(c).filter(x=>(x.date||'').startsWith(m));
-    if(!ss.length&&!ps.length)return null;
+    const sp=healSpan(c),inSpan=!!sp&&m>=sp.first&&m<=sp.last,idle=!ss.length&&!ps.length;
+    if(idle&&!inSpan)return null;
     const t=tally(ss,ps);all+=t.received;ad+=t.done;ap+=t.paid;au+=t.pending;
-    return{c,t};
+    return{c,t,idle};
   }).filter(Boolean).sort((a,b)=>(a.c.name||'').localeCompare(b.c.name||''));
-  const rows=mrows.map(({c,t})=>`<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(t.received)}</span></div>
-    <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · Done ${t.done} · Paid ${t.paid} · Unpaid ${t.pending}</div></button>`).join('');
+  const rows=mrows.map(({c,t,idle})=>`<button class="cl" data-tab="${c.id}"><div class="n"><span class="nm"><span class="av">${esc(ini(c.name))}</span>${esc(c.name||'Unnamed')}</span><span>${money(t.received)}</span></div>
+    <div class="s"><span class="badge ${c.status}">${c.status}</span> <span class="badge t">${c.type}</span> · ${idle?'Healing continues · no entries this month':`Done ${t.done} · Paid ${t.paid} · Unpaid ${t.pending}`}</div></button>`).join('');
   const sOpen=ui.qOpen||!!ui.q;
   const SEARCH_SVG='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>';
   return `${sOpen?`<div class="card sbox"><div class="cm"><input type="search" id="q" placeholder="Search by name or health concern…" value="${esc(ui.q)}" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"><button type="button" class="xbtn" data-act="toggleSearch" aria-label="Close search">✕</button></div><div id="qres">${searchHtml(ui.q)}</div></div>`
@@ -268,7 +330,7 @@ function vSummary(){
     ${per.length?per.map(x=>`<div class="line"><span>${esc(x.c.name||'Unnamed')}</span><span>${money(x.amt)} <span class="hint">· ${x.done} done</span></span></div>`).join(''):'<div class="hint">No entries for this month.</div>'}
   </div>
   <div class="card"><h2>👥 All clients · ${esc(mLabel)}</h2>
-    ${!S.clients.length?'<div class="empty">No clients yet.<br>Tap <b>+ Client</b> above to add your first client.</div>'
+    ${!S.clients.length?'<div class="empty">No clients yet.<br>Tap <b>+</b> at the top to add your first client.</div>'
       :mrows.length?rows+`<div class="line" style="font-weight:700"><span>Total</span><span>${money(all)}</span></div><div class="hint">Done ${ad} · Paid ${ap} · Unpaid ${au}</div>`
       :`<div class="empty">No records for ${esc(mLabel)}.</div>`}
   </div>`;
@@ -570,13 +632,13 @@ $('#app').addEventListener('toggle',e=>{
 
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-tab],[data-act]');if(!t)return;
-  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.profileOpen=false;ui.sumOpen=false;ui.pkOpen={};render();window.scrollTo(0,0);return}
+  if(t.dataset.tab){ui.tab=t.dataset.tab;ui.profileOpen=false;ui.sumOpen=false;ui.pkOpen={};if(ui.tab!=='summary')addRecent(ui.tab);if(dlg.open)closeDlg();render();window.scrollTo(0,0);return}
   const id=t.dataset.id,c=cur();
   switch(t.dataset.act){
     case'addClient':{
       const name=(prompt('Client name?')||'').trim();if(!name)return;
       const n={id:uid(),name,phone:'',ageGender:'',city:'',concern:'',startDate:today(),status:'Active',type:'Advanced',packages:[newPkg(0)],files:[]};
-      S.clients.push(n);save();ui.tab=n.id;ui.profileOpen=false;ui.sumOpen=false;ui.pkOpen={};render();window.scrollTo(0,0);break}
+      S.clients.push(n);save();addRecent(n.id);ui.tab=n.id;ui.profileOpen=false;ui.sumOpen=false;ui.pkOpen={};render();window.scrollTo(0,0);break}
     case'delClient':
       if(c&&confirm('Delete '+(c.name||'this client')+' and ALL their records? This cannot be undone.')){c.files.forEach(f=>idbDel(f.id).catch(()=>{}));S.clients=S.clients.filter(x=>x!==c);save();ui.tab='summary';render()}break;
     case'addSession':if(c){const pk=c.packages.find(x=>x.id===id);if(pk){pk.sessions.push(newSess());pk.planned=Math.max(pk.planned||0,pk.sessions.length);ui.pkOpen[pk.id]=true;save();render()}}break;
@@ -587,6 +649,8 @@ document.addEventListener('click',e=>{
     case'delPackage':if(c){const i=c.packages.findIndex(x=>x.id===id);
       if(i>=0&&confirm('Delete Set '+(i+1)+' with its sessions and payments? This cannot be undone.')){c.packages.splice(i,1);if(!c.packages.length)c.packages.push(newPkg(0));save();render()}}break;
     case'dict':startDict(t);break;
+    case'clients':openPicker();break;
+    case'pfilter':ui.pf=t.dataset.v;$('#pchips').innerHTML=pickerChips();$('#plist').innerHTML=pickerList();break;
     case'attach':$('#attFile').click();break;
     case'toggleSearch':ui.qOpen=!(ui.qOpen||!!ui.q);if(!ui.qOpen)ui.q='';render();if(ui.qOpen){const i=$('#q');if(i)i.focus()}break;
     case'openFile':openFile(id,false);break;
@@ -657,6 +721,7 @@ function startDict(btn){
 const dlg=$('#dlg');
 function closeDlg(){dlg.close();if(dlgUrl){URL.revokeObjectURL(dlgUrl);dlgUrl=null}}
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
+dlg.addEventListener('input',e=>{if(e.target.id==='pq'){ui.pq=e.target.value;$('#plist').innerHTML=pickerList()}});
 function openMenu(){
   dlg.innerHTML=`<h3>Menu</h3>
   <label class="f">Voice language</label>
@@ -667,7 +732,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 24</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 25</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
