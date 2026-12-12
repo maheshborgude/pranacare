@@ -212,7 +212,7 @@ const CURS=[
  {c:'INR',s:'₹',n:'Rupee',k:'India'},
  {c:'BTN',s:'Nu.',n:'Ngultrum',k:'Bhutan'},
  {c:'USD',s:'$',n:'US Dollar',k:'United States'},
- {c:'EUR',s:'€',n:'Euro',k:'Europe'},
+ {c:'EUR',s:'€',n:'Euro',k:'Europe: Netherlands, Germany, France…'},
  {c:'GBP',s:'£',n:'Pound Sterling',k:'United Kingdom'},
  {c:'JPY',s:'¥',n:'Yen',k:'Japan'},
  {c:'KRW',s:'₩',n:'Won',k:'South Korea'},
@@ -224,7 +224,7 @@ const CURS=[
  {c:'UAH',s:'₴',n:'Hryvnia',k:'Ukraine'},
  {c:'CHF',s:'CHF',n:'Swiss Franc',k:'Switzerland'}
 ];
-const curDef=()=>CURS.find(x=>x.c===(S&&S.currency))||CURS[0];
+const curDef=()=>{if(S&&S.currency==='CUSTOM'&&S.customCur)return{c:'',s:S.customCur.s||'¤',n:S.customCur.n||'Custom',k:''};return CURS.find(x=>x.c===(S&&S.currency))||CURS[0]};
 const sym=()=>curDef().s;
 const money=n=>{const d=curDef();const num=(Number(n)||0).toLocaleString(d.c==='INR'||d.c==='BTN'?'en-IN':'en-US');return d.s.length>1?d.s+' '+num:d.s+num};
 const STATUS=['Active','Paused','Complete'], TYPES=['Basic','Advanced','Psychotherapy','Basic + Advanced','Basic + Psychotherapy','Advanced + Psychotherapy','Basic + Advanced + Psychotherapy'];
@@ -245,6 +245,7 @@ function migrate(d){
     c.files=Array.isArray(c.files)?c.files:[];
     if(c.type==='Both')c.type='Advanced + Psychotherapy';
   });
+  if(!d.currency&&d.clients.length)d.currency='INR';
   return d;
 }
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.clients))return migrate(d)}catch(e){}return{clients:[]}}
@@ -792,23 +793,60 @@ const dlg=$('#dlg');
 function closeDlg(){dlg.close();if(dlgUrl){URL.revokeObjectURL(dlgUrl);dlgUrl=null}}
 dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
 dlg.addEventListener('input',e=>{if(e.target.id==='pq'){ui.pq=e.target.value;$('#plist').innerHTML=pickerList()}});
+function detectCur(){
+  const EU=['NL','DE','FR','IT','ES','PT','BE','AT','IE','FI','GR','LU','SK','SI','EE','LV','LT','CY','MT','HR'];
+  const MAP={IN:'INR',BT:'BTN',US:'USD',GB:'GBP',JP:'JPY',KR:'KRW',PH:'PHP',RU:'RUB',TR:'TRY',NG:'NGN',LA:'LAK',UA:'UAH',CH:'CHF'};
+  const fromReg=r=>EU.includes(r)?'EUR':MAP[r]||null;
+  const loc=(navigator.languages&&navigator.languages[0])||navigator.language||'';
+  const m=String(loc).match(/[-_]([A-Za-z]{2})$/);
+  let c=m?fromReg(m[1].toUpperCase()):null;
+  if(!c){
+    let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+    const T={'Asia/Kolkata':'INR','Asia/Calcutta':'INR','Asia/Thimphu':'BTN','Europe/London':'GBP','Europe/Zurich':'CHF','Asia/Tokyo':'JPY','Asia/Seoul':'KRW','Asia/Manila':'PHP','Europe/Moscow':'RUB','Europe/Istanbul':'TRY','Africa/Lagos':'NGN','Asia/Vientiane':'LAK','Europe/Kyiv':'UAH','Europe/Kiev':'UAH',
+      'America/New_York':'USD','America/Chicago':'USD','America/Denver':'USD','America/Los_Angeles':'USD'};
+    c=T[tz]||(/^Europe\/(Amsterdam|Berlin|Paris|Rome|Madrid|Lisbon|Brussels|Vienna|Dublin|Helsinki|Athens|Luxembourg|Bratislava|Ljubljana|Tallinn|Riga|Vilnius|Zagreb|Malta|Nicosia)$/.test(tz)?'EUR':null);
+  }
+  return c||'INR';
+}
+function curControls(){
+  const cu=S.currency==='CUSTOM'&&S.customCur;
+  return `<label class="f">Currency (symbol, name and country)</label>
+  <select id="cur">${CURS.map(x=>`<option value="${x.c}"${!cu&&x.c===curDef().c?' selected':''}>${esc(x.s)}  ${esc(x.n)} · ${esc(x.k)} (${x.c})</option>`).join('')}<option value="CUSTOM"${cu?' selected':''}>✎  Other: enter my own symbol</option></select>
+  <div id="curcustom" style="display:${cu?'block':'none'}"><div class="two"><div><label class="f">Symbol</label><input id="cs" maxlength="5" placeholder="e.g. A$" value="${cu?esc(S.customCur.s):''}"></div>
+  <div><label class="f">Name</label><input id="cn" maxlength="24" placeholder="e.g. Australian Dollar" value="${cu?esc(S.customCur.n):''}"></div></div></div>
+  <div class="hint">Only changes the symbol shown. Amounts are not converted.</div>`;
+}
+function bindCur(after){
+  const sel=$('#cur'),box=$('#curcustom');
+  const apply=()=>{
+    if(sel.value==='CUSTOM'){
+      box.style.display='block';
+      S.currency='CUSTOM';S.customCur={s:($('#cs').value||'').trim()||'¤',n:($('#cn').value||'').trim()||'Custom'};
+    }else{box.style.display='none';S.currency=sel.value}
+    save();render();if(after)after();
+  };
+  sel.addEventListener('change',apply);
+  ['#cs','#cn'].forEach(id=>$(id).addEventListener('input',()=>{if(sel.value==='CUSTOM')apply()}));
+}
+function openCurrencyWelcome(){
+  dlg.innerHTML=`<h3>Welcome to PranaCare</h3><div class="hint" style="margin-bottom:6px">Choose the currency you use for payments. You can change it later in the ⋮ menu.</div>${curControls()}<div class="btns"><button class="btn" data-act="close">Continue</button></div>`;
+  bindCur();dlg.showModal();
+}
 function openMenu(){
   dlg.innerHTML=`<h3>Menu</h3>
   <label class="f">Voice language</label>
   <select id="lang"><option value="en-IN">English (India)</option><option value="hi-IN">हिन्दी (Hindi)</option></select>
-  <label class="f">Currency (symbol, name and country)</label>
-  <select id="cur">${CURS.map(x=>`<option value="${x.c}"${x.c===curDef().c?' selected':''}>${esc(x.s)}  ${esc(x.n)} · ${esc(x.k)} (${x.c})</option>`).join('')}</select>
-  <div class="hint">Only changes the symbol shown. Amounts are not converted.</div>
+  ${curControls()}
   <div class="btns" style="flex-direction:column">
     <button class="btn sec" data-act="exportJson">Save backup file (JSON)</button>
     <button class="btn sec" data-act="exportCsv">Export for Excel (CSV)</button>
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 29</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 30</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
-  $('#cur').addEventListener('change',e=>{S.currency=e.target.value;save();render();toast('Currency: '+curDef().s+' '+curDef().n)});
+  bindCur(()=>toast('Currency: '+curDef().s+' '+curDef().n));
   dlg.showModal();
 }
 function download(name,type,content){
@@ -819,7 +857,7 @@ function exportJson(){download('pranacare-backup-'+today()+'.json','application/
 function exportCsv(){
   const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
   const rows=[['Client','Phone','Age/Gender','City','Health concern','Summary','Start date','Status','Type','Set','Record','Date','Healing done','Payment received','Comment','Amount','Sessions covered','Note']];
-  rows[0][rows[0].indexOf('Amount')]='Amount ('+curDef().c+')';
+  rows[0][rows[0].indexOf('Amount')]='Amount ('+(curDef().c||curDef().s)+')';
   S.clients.forEach(c=>{
     const b=[c.name,c.phone,c.ageGender,c.city,c.concern,c.summary,c.startDate,c.status,c.type];
     c.packages.forEach((pk,i)=>{
@@ -844,6 +882,11 @@ $('#importFile').addEventListener('change',e=>{
 
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 
+if(!S.currency){
+  if(S.clients.length)S.currency='INR';
+  else{S.currency=detectCur();setTimeout(openCurrencyWelcome,400)}
+  save();
+}
 render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
