@@ -117,6 +117,14 @@ input[type=search]{-webkit-appearance:none;appearance:none}
 .av.sm{width:30px;height:30px;font-size:14px;margin-right:0}
 .dotx{flex:none;width:11px;height:11px;border-radius:50%;background:#22c55e}.dotx.Paused{background:#f59e0b}.dotx.Complete{background:#94a3b8}
 dialog{max-height:88vh;overflow:auto}
+.cap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.capn{font-size:18px;font-weight:700;color:var(--viol);background:#ece4fa;border:1.5px solid #b8a1e3;border-radius:99px;padding:5px 15px}
+.capst{font-size:13px;font-weight:700;border-radius:99px;padding:4px 11px;letter-spacing:.2px}
+.capst.on{background:#dcfce7;color:#166534}.capst.done{background:#e2e8f0;color:#475569}
+.warnh{color:#b45309;font-weight:600}
+.pn{font-size:13px;line-height:1.4;border-radius:10px;padding:8px 10px;margin-top:8px}
+.pn.ok{background:#dcfce7;color:#166534}.pn.due{background:#fff1d6;color:#8a4b00}
+.pn.warn{background:#fee2e2;color:#991b1b}.pn.tick{background:#ece4fa;color:#5b3f9e}
 .hd.sub{margin-top:16px;padding-top:10px;border-top:1px dashed var(--bd)}
 .hd h3{margin:0;font-size:16px;color:var(--g)}
 details.pk>summary{font-size:17px;line-height:1.9}
@@ -343,9 +351,10 @@ function curPkg(c){
 }
 function statsHtml(c){
   const cp=curPkg(c),s=pkgStats(cp.p),all=stats(c);
-  return `<div class="cap">📦 Set ${cp.i+1} · ${cp.ongoing?'ongoing':'completed'}</div>`+
+  return `<div class="cap"><span class="capn">📦 Set ${cp.i+1}</span><span class="capst ${cp.ongoing?'on':'done'}">${cp.ongoing?'ongoing':'completed'}</span></div>`+
     `<div class="grid4"><div><b>${s.done}</b><span>Done</span></div><div><b>${s.paid}</b><span>Paid</span></div><div><b>${s.pending}</b><span>Unpaid</span></div><div><b>${money(s.received)}</b><span>Received</span></div></div>`+
-    `<div class="hint">Healing: ${s.done} of ${s.count} sessions done`+(s.covered?` · payment covers ${s.covered}`:'')+`</div>`+
+    `<div class="hint">Healing: ${s.done} of ${s.count} sessions done</div>`+
+    (s.count>0?`<div class="hint${s.covered<s.count?' warnh':''}">Payment covers ${s.covered} of ${s.count} sessions</div>`:'')+
     (c.packages.length>1?`<div class="hint">All ${c.packages.length} sets together: ${all.done} done · ${money(all.received)} received</div>`:'');
 }
 const ini=n=>((n||'?').trim()[0]||'?').toUpperCase();
@@ -384,10 +393,30 @@ function vClient(c){
   ${[...c.packages].map((p,i)=>pkHtml(c,p,i,i===c.packages.length-1)).reverse().join('')}`;
 }
 
+function payNote(p){
+  const t=pkgStats(p);
+  if(!t.count&&!t.covered&&!t.received)return '';
+  const rate=t.covered>0?t.received/t.covered:0;
+  let h='';
+  if(t.count>0){
+    if(t.covered===0&&t.received===0)h+='<div class="pn due">No payment recorded for this set yet.</div>';
+    else if(t.covered>=t.count)h+=`<div class="pn ok">✔ Payments cover all ${t.count} sessions of this set.</div>`;
+    else{
+      const left=t.count-t.covered;
+      h+=`<div class="pn due">Payments cover ${t.covered} of ${t.count} sessions. ${left} session${left>1?'s are':' is'} still to be paid`+(rate>0?` (about ${money(Math.round(rate*left))} at ${money(Math.round(rate))} per session)`:'')+'. Add another payment when you receive it.</div>';
+    }
+    if(t.covered>t.count)h+='<div class="pn warn">The payments cover more sessions than this set has. Raise the number of sessions or check the payment.</div>';
+  }
+  if(t.covered>0&&t.paid<t.covered)h+=`<div class="pn tick">Tick “Payment received” on ${t.covered-t.paid} more session${t.covered-t.paid>1?'s':''} to match the payments (${t.paid} of ${t.covered} ticked).</div>`;
+  if(t.paid>t.covered)h+=`<div class="pn warn">${t.paid} sessions are ticked as paid, but the payments cover only ${t.covered}.</div>`;
+  return h;
+}
 function pkSummary(p,idx){
   const t=pkgStats(p);
   const full=t.count>0&&t.done===t.count;
-  return `📦 Set ${idx+1} <span class="badge ${full?'':'Paused'}">${t.done} of ${t.count} done</span> <span class="badge t">${money(t.received)}</span>`;
+  const left=t.count-t.covered;
+  const payB=t.count>0?(left<=0?' <span class="badge">paid</span>':` <span class="badge Paused">${left} to pay</span>`):'';
+  return `📦 Set ${idx+1} <span class="badge ${full?'':'Paused'}">${t.done} of ${t.count} done</span> <span class="badge t">${money(t.received)}</span>${payB}`;
 }
 function pkHtml(c,p,idx,isLast){
   const ss=p.sessions.map((s,i)=>({s,i})).sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||'')||a.i-b.i).map((x,n)=>({...x.s,n:n+1}));
@@ -398,6 +427,7 @@ function pkHtml(c,p,idx,isLast){
     <input type="number" inputmode="numeric" min="0" max="100" placeholder="0" data-k="k" data-id="${p.id}" data-f="planned" value="${p.planned||''}">
     <div class="hint">Typing a number creates that many separate session records.</div>
     <div class="hd sub"><h3>💰 Payment received</h3><button class="btn sm" data-act="addPayment" data-id="${p.id}">+ Payment</button></div>
+    <div data-pn="${p.id}">${payNote(p)}</div>
     ${pays.length?pays.map(y=>`<div class="row"><label class="f" style="margin-top:0">Date received</label>
       <input type="date" data-k="p" data-id="${y.id}" data-f="date" value="${esc(y.date)}">
       <div class="two"><div><label class="f">Amount (₹)</label><input type="number" inputmode="decimal" min="0" data-k="p" data-id="${y.id}" data-f="amount" value="${y.amount||''}"></div>
@@ -430,7 +460,7 @@ function render(){
 }
 function refreshStats(){
   const c=cur();const el=$('#stats');if(c&&el)el.innerHTML=statsHtml(c);const w=$('#who');if(c&&w)w.innerHTML=whoHtml(c);
-  if(c)c.packages.forEach((p,i)=>{const sm=document.querySelector(`details.pk[data-pk="${p.id}"]>summary`);if(sm)sm.innerHTML=pkSummary(p,i)});
+  if(c)c.packages.forEach((p,i)=>{const sm=document.querySelector(`details.pk[data-pk="${p.id}"]>summary`);if(sm)sm.innerHTML=pkSummary(p,i);const pn=document.querySelector(`[data-pn="${p.id}"]`);if(pn)pn.innerHTML=payNote(p)});
 }
 
 /* ---------- search (typo tolerant) ---------- */
@@ -732,7 +762,7 @@ function openMenu(){
     <button class="btn sec" data-act="importJson">Restore from backup file</button>
     <button class="btn sec" data-act="update">Update app to latest version</button>
     <button class="btn" data-act="close">Close</button></div>
-  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 25</div>`;
+  <div class="hint">All data stays on this phone. Take a backup now and then. The backup file does not include attached files. · Version 26</div>`;
   $('#lang').value=ui.lang;
   $('#lang').addEventListener('change',e=>{ui.lang=e.target.value;localStorage.setItem(LANGKEY,ui.lang)});
   dlg.showModal();
